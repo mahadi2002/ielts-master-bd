@@ -13,13 +13,13 @@ $isPending = ($sub['status'] ?? null) === 'pending';
       <?php if ($isPending): ?>
         প্রথম Charge সম্পন্ন হয়নি — সাধারণত ব্যালেন্স কম থাকলে এমন হয়। Recharge করে আবার চেষ্টা করুন।
       <?php else: ?>
-        Access ফিরে পেতে আবার Subscribe করুন — মাত্র ৳<?= e($dailyAmount ?? '2.78') ?>/day।
+        Access ফিরে পেতে আবার Subscribe করুন — মাত্র ৳<?= e($dailyAmount ?? '2.78') ?>/day (<?= e($taxNote ?? 'Incl. VAT, SD & SC') ?>)।
       <?php endif; ?>
     </p>
 
     <!-- Never a dead end: every "not active" screen offers both a path forward and a path out. -->
     <div class="d-actions mt-24">
-      <a href="/subscribe" class="btn btn--accent btn--lg">🚀 আবার Subscribe করুন</a>
+      <a href="/subscribe" class="btn btn--accent btn--lg">🚀 Subscribe Now</a>
       <a href="/account/unsubscribe" class="btn btn--ghost">সম্পূর্ণ Unsubscribe করুন</a>
     </div>
 

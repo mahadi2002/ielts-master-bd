@@ -5,7 +5,7 @@ namespace App\Services;
 
 /**
  * The only contract the application knows about. No other file in the project
- * is aware that SDP exists — swap the driver, nothing else moves.
+ * is aware which SDP vendor is behind it — swap the driver, nothing else moves.
  */
 interface SubscriptionGateway
 {

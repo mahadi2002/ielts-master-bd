@@ -31,6 +31,22 @@ php database/migrate.php --fresh --seed
 php -S 127.0.0.1:8000 -t public public/router-dev.php
 ```
 
+Open `http://127.0.0.1:8000`. `router-dev.php` (not `index.php`) is what
+makes `php -S` fall through to static CSS/JS/images — Apache and nginx
+handle that natively in production and never touch this file.
+
+**Windows/PowerShell** needs two separate tabs — MySQL backgrounded, the
+PHP server blocking its own tab (that's it actively serving, not stuck):
+
+```powershell
+Start-Process "C:\xampp\mysql\bin\mysqld.exe" -ArgumentList "--defaults-file=C:\xampp\mysql\bin\my.ini","--standalone"
+C:\xampp\php\php.exe -S 127.0.0.1:8000 -t public public/router-dev.php
+```
+
+**Stopping it:** `Ctrl+C` in the PHP server's tab. MySQL is left running on
+purpose (shared infrastructure) — `C:\xampp\mysql\bin\mysqladmin.exe -u
+root shutdown` if you want it down too.
+
 Full walkthrough, including the mock OTP flow and demo accounts, is in
 [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md).
 

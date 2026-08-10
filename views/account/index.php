@@ -24,7 +24,7 @@ $statusLabel = match ($sub['status'] ?? null) {
 
     <div class="d-actions mt-20">
       <?php if (($sub['status'] ?? null) !== 'active' && ($sub['status'] ?? null) !== 'grace'): ?>
-        <a href="/subscribe" class="btn btn--accent">আবার Subscribe করুন</a>
+        <a href="/subscribe" class="btn btn--accent">Subscribe Now</a>
       <?php endif; ?>
       <a href="/account/unsubscribe" class="btn btn--ghost">Unsubscribe করুন</a>
     </div>

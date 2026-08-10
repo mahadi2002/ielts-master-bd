@@ -23,9 +23,9 @@ final class GatewayFactory
         }
 
         return self::$instance = match ($driver) {
-            'mock'   => new MockGateway(),
-            'sdp' => new SdpGateway(),
-            default  => throw new RuntimeException('Unknown SDP_DRIVER: ' . $driver),
+            'mock' => new MockGateway(),
+            'sdp'  => new SdpGateway(),
+            default => throw new RuntimeException('Unknown SDP_DRIVER: ' . $driver),
         };
     }
 

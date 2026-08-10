@@ -11,7 +11,7 @@ $this->layout('layouts/public', ['title' => $isLogin ? 'Login করুন' : 'S
   <div class="wrap grid grid--2 align-center">
     <div>
       <?php if (!$isLogin): ?>
-        <h1 class="section-title">🚀 এখনই Start করুন — মাত্র ৳<?= e($dailyAmount ?? '2.78') ?>/day</h1>
+        <h1 class="section-title">🚀 এখনই Start করুন — মাত্র ৳<?= e($dailyAmount ?? '2.78') ?>/day (<?= e($taxNote ?? 'Incl. VAT, SD & SC') ?>)</h1>
         <p class="section-sub">Robi &amp; Airtel Users Only &nbsp;|&nbsp; যেকোনো সময় Unsubscribe করুন</p>
         <ul class="stack mt-24">
           <li>✅ প্রতিদিন Daily Goal + Exclusive Word Reward</li>

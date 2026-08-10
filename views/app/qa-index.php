@@ -9,7 +9,7 @@ $statusLabels = config('content.question_status', []);
 <h1 class="section-title">প্রশ্ন-উত্তর</h1>
 <p class="section-sub">শব্দ বা IELTS নিয়ে প্রশ্ন করুন — Expert-রা উত্তর দেবেন।</p>
 
-<div class="d-actions mt-16" style="justify-content:flex-start;">
+<div class="d-actions d-actions--start mt-16">
   <a href="/app/qa/ask" class="btn btn--primary">➕ নতুন প্রশ্ন করুন</a>
 </div>
 

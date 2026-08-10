@@ -77,9 +77,9 @@ having the hash. See `App\Core\Crypto`.
 two implementations — `MockGateway` for local dev (generates real OTPs,
 simulates charge success/failure based on the phone number's last two
 digits) and `SdpGateway` for production, which nobody outside this one
-class knows exists. It's currently a stub: the real SDP API contract
-hasn't arrived yet, so every method throws rather than guessing at an
-endpoint shape. Swap the driver via `.env`, nothing else moves.
+class knows exists. It's currently a stub: the real SDP vendor's API
+contract hasn't arrived yet, so every method throws rather than guessing at
+an endpoint shape. Swap the driver via `.env`, nothing else moves.
 
 **Free and gated content are separate queries, not separate views of the
 same query.** `GuideRepo::findTeaserBySlug()` never selects `body_md`;
@@ -98,7 +98,7 @@ don't double-process anything:
 - `charge_cycle.php` — hourly, charges whatever subscriptions are due
 - `queue_worker.php` — every minute, drains the `jobs` table (right now
   that's just applying webhook events after they've already been
-  acknowledged, so SDP isn't kept waiting on a slow DB write)
+  acknowledged, so the SDP vendor isn't kept waiting on a slow DB write)
 - `study_tasks.php` — daily, breaks streaks for users who went quiet past
   their one-day freeze grace
 - `cleanup.php` — daily, purges old rate-limit rows, expired OTPs, stale

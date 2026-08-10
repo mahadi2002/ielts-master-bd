@@ -23,7 +23,7 @@ $this->layout('layouts/public');
         <span class="badge">📝 Quiz &amp; Guide Library</span>
       </div>
       <div class="mt-28">
-        <a href="/subscribe" class="btn btn--accent btn--lg">🚀 এখনই শুরু করুন</a>
+        <a href="/subscribe" class="btn btn--accent btn--lg">🚀 Subscribe Now</a>
       </div>
     </div>
 
@@ -43,7 +43,7 @@ $this->layout('layouts/public');
   </div>
 </section>
 
-<section class="section">
+<section class="section" data-reveal>
   <div class="wrap feature-list">
     <div class="feature-item">
       <div class="feature-item__icon">🎯</div>
@@ -65,7 +65,7 @@ $this->layout('layouts/public');
 </section>
 
 <?php if ($wordOfTheDay): ?>
-<section class="section section--tight">
+<section class="section section--tight" data-reveal>
   <div class="wrap grid grid--2">
     <div class="card word-of-day-card">
       <span class="band-tag">Word of the Day · Band <?= (int) $wordOfTheDay['ielts_band_level'] ?></span>
@@ -78,24 +78,24 @@ $this->layout('layouts/public');
     </div>
 
     <?php if ($sampleQuiz): ?>
-    <div class="card">
+    <div class="card sample-quiz" data-answer="<?= e($sampleQuiz['correct_answer']) ?>">
       <span class="band-tag">Sample Quiz</span>
       <p class="quiz-question mt-10"><?= e($sampleQuiz['question']) ?></p>
       <div class="quiz-options">
         <?php foreach (($sampleQuiz['options'] ?? []) as $opt): ?>
-          <div class="quiz-option"><?= e($opt) ?></div>
+          <button type="button" class="quiz-option" data-answer="<?= e($opt) ?>"><?= e($opt) ?></button>
         <?php endforeach; ?>
       </div>
-      <p class="field-hint mt-12">পুরো Quiz Access পেতে Subscribe করুন।</p>
+      <p class="field-hint mt-12 js-sample-quiz-hint">অপশনে ক্লিক করে দেখুন — পুরো Quiz Access পেতে Subscribe করুন।</p>
     </div>
     <?php endif; ?>
   </div>
 </section>
 <?php endif; ?>
 
-<section class="section text-center">
+<section class="section text-center" data-reveal>
   <div class="wrap cta-block">
-    <h2>🚀 এখনই Start করুন — মাত্র ৳<?= e($dailyAmount ?? '2.78') ?>/day</h2>
+    <h2>🚀 এখনই Start করুন — মাত্র ৳<?= e($dailyAmount ?? '2.78') ?>/day (<?= e($taxNote ?? 'Incl. VAT, SD & SC') ?>)</h2>
     <p class="meta">Robi &amp; Airtel Users Only &nbsp;|&nbsp; যেকোনো সময় Unsubscribe করুন</p>
     <div class="mt-20"><a href="/subscribe" class="btn btn--primary btn--lg">Subscribe Now</a></div>
   </div>

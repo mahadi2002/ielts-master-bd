@@ -1,13 +1,18 @@
 <?php
 /**
- * @var array $statusCounts
- * @var array $weakWords
- * @var array $weeklyActivity
- * @var array $streak
- * @var array $todayProgress
- * @var int   $collectionCount
- * @var float $accuracy
- * @var int   $completedThisWeek
+ * @var array      $statusCounts
+ * @var array      $weakWords
+ * @var array      $weeklyActivity
+ * @var array      $streak
+ * @var array      $todayProgress
+ * @var int        $collectionCount
+ * @var float      $accuracy
+ * @var int        $completedThisWeek
+ * @var int        $dueCount
+ * @var array      $bandCoverage
+ * @var int        $targetBand
+ * @var array|null $recentUnlock
+ * @var array      $badges
  */
 $this->layout('layouts/app');
 $statusLabels = config('content.word_status', []);
@@ -15,11 +20,26 @@ $statusLabels = config('content.word_status', []);
 <h1 class="section-title">Dashboard</h1>
 <p class="section-sub">আপনার শেখার অগ্রগতি একনজরে।</p>
 
+<div class="d-actions d-actions--start mt-16">
+  <?php if ($dueCount > 0): ?>
+    <a href="/app/review" class="btn btn--accent">🔁 Review করুন — <?= (int) $dueCount ?> শব্দ অপেক্ষমাণ</a>
+  <?php endif; ?>
+  <a href="/app/learn" class="btn <?= $dueCount > 0 ? 'btn--ghost' : 'btn--accent' ?>">📖 নতুন শব্দ শিখুন</a>
+</div>
+
+<?php if (!empty($badges)): ?>
+  <div class="chip-row mt-16">
+    <?php foreach ($badges as $badge): ?>
+      <span class="streak-chip"><?= e($badge['icon']) ?> <?= e($badge['label']) ?></span>
+    <?php endforeach; ?>
+  </div>
+<?php endif; ?>
+
 <div class="grid grid--4 mt-24">
-  <div class="card stat-tile"><div class="stat-tile__value">🔥 <?= (int) $streak['current_streak'] ?></div><div class="stat-tile__label">Current Streak</div></div>
-  <div class="card stat-tile"><div class="stat-tile__value"><?= (int) $streak['longest_streak'] ?></div><div class="stat-tile__label">Longest Streak</div></div>
-  <div class="card stat-tile"><div class="stat-tile__value"><?= (int) $collectionCount ?></div><div class="stat-tile__label">Exclusive Words</div></div>
-  <div class="card stat-tile"><div class="stat-tile__value"><?= e((string) $accuracy) ?>%</div><div class="stat-tile__label">Quiz Accuracy</div></div>
+  <div class="card stat-tile"><div class="stat-tile__value">🔥 <span data-count-to="<?= (int) $streak['current_streak'] ?>">0</span></div><div class="stat-tile__label">Current Streak</div></div>
+  <div class="card stat-tile"><div class="stat-tile__value"><span data-count-to="<?= (int) $streak['longest_streak'] ?>">0</span></div><div class="stat-tile__label">Longest Streak</div></div>
+  <div class="card stat-tile"><div class="stat-tile__value"><span data-count-to="<?= (int) $collectionCount ?>">0</span></div><div class="stat-tile__label">Exclusive Words</div></div>
+  <div class="card stat-tile"><div class="stat-tile__value"><span data-count-to="<?= e((string) $accuracy) ?>" data-count-decimals="1">0</span>%</div><div class="stat-tile__label">Quiz Accuracy</div></div>
 </div>
 
 <div class="grid grid--2 mt-24">
@@ -28,8 +48,8 @@ $statusLabels = config('content.word_status', []);
     <div class="progress-ring progress-ring--light m-16-auto"
          data-target="<?= (int) $todayProgress['goal_target'] ?>" data-achieved="<?= (int) $todayProgress['goal_achieved'] ?>">
       <svg width="140" height="140" viewBox="0 0 140 140">
-        <circle class="track" cx="70" cy="70" r="60" stroke="#E7E3DA"></circle>
-        <circle class="fill" cx="70" cy="70" r="60" stroke="#1B4D3E"></circle>
+        <circle class="track" cx="70" cy="70" r="60"></circle>
+        <circle class="fill" cx="70" cy="70" r="60"></circle>
       </svg>
       <div class="progress-ring__center">
         <span class="progress-ring__flame">🎯</span>
@@ -75,5 +95,37 @@ $statusLabels = config('content.word_status', []);
       <?php endforeach; ?>
       <?php if (empty($weakWords)): ?><p class="text-muted">এখনো কোনো দুর্বল শব্দ চিহ্নিত হয়নি — চালিয়ে যান!</p><?php endif; ?>
     </ul>
+  </div>
+</div>
+
+<div class="grid grid--2 mt-24">
+  <div class="card">
+    <h3>Band অনুযায়ী অগ্রগতি <span class="text-muted fs-sm">(আপনার Target: Band <?= (int) $targetBand ?>)</span></h3>
+    <ul class="stack mt-12">
+      <?php foreach ($bandCoverage as $band => $c): ?>
+        <?php $pct = $c['total'] > 0 ? (int) round(($c['started'] / $c['total']) * 100) : 0; ?>
+        <li>
+          <div class="d-actions d-actions--between">
+            <span class="<?= $band === $targetBand ? 'link-primary' : '' ?>">Band <?= (int) $band ?><?= $band === $targetBand ? ' 🎯' : '' ?></span>
+            <span class="text-muted fs-sm"><?= (int) $c['started'] ?>/<?= (int) $c['total'] ?> শব্দ শুরু হয়েছে</span>
+          </div>
+          <div class="quiz-progress__bar mt-6"><div class="quiz-progress__fill" data-bar-width="<?= $pct ?>"></div></div>
+        </li>
+      <?php endforeach; ?>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h3>সাম্প্রতিক Exclusive Word</h3>
+    <?php if ($recentUnlock): ?>
+      <a href="/app/collection" class="card card--hover">
+        <span class="band-tag band-tag--exclusive">Band <?= (int) $recentUnlock['ielts_band_level'] ?> · Exclusive</span>
+        <div class="headword-md lang-en mt-8"><?= e($recentUnlock['headword']) ?></div>
+        <p class="text-muted mt-6"><?= e($recentUnlock['definition_bn']) ?></p>
+      </a>
+    <?php else: ?>
+      <p class="text-muted">আজকের লক্ষ্য পূর্ণ করলে প্রথম Exclusive Word Unlock হবে।</p>
+      <a href="/app/learn" class="btn btn--accent btn--sm mt-12">শেখা শুরু করুন</a>
+    <?php endif; ?>
   </div>
 </div>

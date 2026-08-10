@@ -30,7 +30,7 @@ CREATE TABLE IF NOT EXISTS users (
 CREATE TABLE IF NOT EXISTS subscriptions (
   id                 BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   user_id            BIGINT UNSIGNED NOT NULL,
-  sdp_sub_ref     VARCHAR(128)    DEFAULT NULL COMMENT 'subscriber reference from SDP',
+  sdp_sub_ref        VARCHAR(128)    DEFAULT NULL COMMENT 'subscriber reference from the SDP vendor',
   status             ENUM('pending','active','grace','expired','unsubscribed') NOT NULL DEFAULT 'pending',
   daily_amount       DECIMAL(6,2)    NOT NULL DEFAULT 2.78,
   started_at         DATETIME        DEFAULT NULL,

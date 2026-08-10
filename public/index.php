@@ -23,12 +23,16 @@ use App\Middleware\SecurityHeaders;
 
 $request = Request::capture();
 
+// Shared before Session::start() on purpose: both are needed to render ANY
+// view, including the error pages below, and neither depends on the DB —
+// if Session::start() (which does hit the DB) throws, the error view must
+// still be able to render its header/nav without a second, uglier crash.
+View::share('currentPath', $request->path);
+View::share('theme', ($_COOKIE['imbd_theme'] ?? '') === 'dark' ? 'dark' : 'light');
+
 try {
     Session::start($request);
-
-    View::share('currentPath', $request->path);
     View::share('notice', Session::notice());
-    View::share('theme', ($_COOKIE['imbd_theme'] ?? '') === 'dark' ? 'dark' : 'light');
 
     $router   = new Router(require APP_ROOT . '/app/routes.php');
     $response = $router->dispatch($request);

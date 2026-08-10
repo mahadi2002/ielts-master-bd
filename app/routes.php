@@ -69,7 +69,7 @@ return [
     ['GET',  '/expired',             'AccountController@expired',         ['auth']],
 
     // ── Webhooks (no CSRF — signature + IP allowlist instead) ───────────
-    ['POST', '/webhooks/sdp',     'WebhookController@sdp',          []],
+    ['POST', '/webhooks/sdp',        'WebhookController@sdp',             []],
 
     // ── Admin (no separate login — a users.role='admin' account signs in
     //    through the same /subscribe OTP flow as everyone else) ───────────

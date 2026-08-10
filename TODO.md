@@ -21,10 +21,10 @@
   there's no real API doc yet to build against. Everything else (OTP, the
   state machine, webhooks, the charge cron) works end to end against
   `MockGateway`. Swapping to production is filling in the real endpoint
-  shapes once SDP provides them, plus flipping `SDP_DRIVER` in `.env`.
+  shapes once the SDP vendor provides them, plus flipping `SDP_DRIVER` in `.env`.
 - `config/operators.php`'s Robi/Airtel prefix mapping (018 Robi, 016 Airtel
   post-merger) reflects the current BTRC allocation as best understood —
-  worth a direct check with SDP before launch, since this determines who
+  worth a direct check with the SDP vendor before launch, since this determines who
   can even sign up.
 
 ## Before actually shipping this

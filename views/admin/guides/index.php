@@ -8,7 +8,7 @@
 $this->layout('layouts/admin', ['title' => 'Guides']);
 $totalPages = max(1, (int) ceil($total / $limit));
 ?>
-<div class="d-actions" style="justify-content:space-between;">
+<div class="d-actions d-actions--between">
   <h1 class="section-title">Guides (<?= (int) $total ?>)</h1>
   <a href="/admin/guides/new" class="btn btn--primary">➕ নতুন Guide</a>
 </div>

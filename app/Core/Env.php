@@ -60,7 +60,10 @@ final class Env
             'true'          => true,
             'false'         => false,
             'null', 'empty' => null,
-            ''              => $default,
+            // A key present with a literally blank value (KEY=) is a real,
+            // intentional value — e.g. a local MySQL root with no password —
+            // not "unset". Only a genuinely missing key falls back to $default;
+            // that case is already handled by the array_key_exists check above.
             default         => $value,
         };
     }

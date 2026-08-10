@@ -15,7 +15,7 @@ $metaDescription = $description
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title><?= e($pageTitle) ?></title>
 <meta name="description" content="<?= e($metaDescription) ?>">
-<meta name="theme-color" content="#1B4D3E">
+<meta name="theme-color" content="#1E2A54">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="<?= e(asset('css/app.css')) ?>">
 <meta property="og:title" content="<?= e($pageTitle) ?>">

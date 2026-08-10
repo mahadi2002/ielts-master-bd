@@ -4,9 +4,9 @@ declare(strict_types=1);
 /**
  * Drains the `jobs` table. Runs every minute from cron.
  *
- * The only job type today is webhook.apply — applying a SDP callback is
+ * The only job type today is webhook.apply — applying an SDP callback is
  * deferred here so WebhookController can respond 200 immediately; a slow
- * inline write would make SDP retry and double-apply the event.
+ * inline write would make the vendor retry and double-apply the event.
  *
  * Cron entry:
  *   * * * * *  /usr/local/bin/php /home/USER/ieltsmasterbd/cron/queue_worker.php

@@ -52,8 +52,8 @@ If `public/` can't be symlinked as the docroot, copy its *contents* into
 - `bootstrap.php` refuses to boot with `SDP_DRIVER=mock` when
   `APP_ENV=production` — this is enforced, not just documented.
 - `SdpGateway` is currently a stub (every method throws). It needs the
-  real API contract from SDP before this flag can be flipped at all —
-  see FEATURES.md's open items.
+  real API contract from the SDP vendor before this flag can be flipped at
+  all — see FEATURES.md's open items.
 
 ## What would need to change to run on more than one server
 

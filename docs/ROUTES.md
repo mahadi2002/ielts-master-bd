@@ -60,7 +60,7 @@ who hasn't been charged yet still needs a way out.
 
 | Route | What it does |
 |---|---|
-| `POST /webhooks/sdp` | No CSRF (the caller is SDP, not a browser) — authenticity comes from signature verification inside the gateway. Queues a job, never applies the state change inline. |
+| `POST /webhooks/sdp` | No CSRF (the caller is the SDP vendor, not a browser) — authenticity comes from signature verification inside the gateway. Queues a job, never applies the state change inline. |
 
 ## Admin (`admin` — a `users.role = 'admin'` account, no separate login; optional IP allowlist)
 

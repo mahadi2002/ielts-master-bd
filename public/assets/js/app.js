@@ -1,6 +1,26 @@
 (function () {
   'use strict';
 
+  // ---- Logo always goes to the very top of the landing page ----
+  // The homepage embeds its own subscribe/OTP box as its last section, so a
+  // visitor scrolled down there sees something visually identical to the
+  // /subscribe page. If they're already on "/", clicking the logo is a
+  // same-URL link the browser won't treat as a real navigation, so the
+  // scroll position never resets — it looks like the logo "took them to
+  // the subscription part" when they're actually just still at the bottom
+  // of the same page. Force it explicitly instead of trusting navigation.
+  document.querySelectorAll('a.logo').forEach(function (link) {
+    link.addEventListener('click', function (e) {
+      var target = link.getAttribute('href');
+      var samePage = target === window.location.pathname
+        || (target === '/' && (window.location.pathname === '/' || window.location.pathname === ''));
+      if (samePage) {
+        e.preventDefault();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    });
+  });
+
   // ---- Theme toggle ----
   var THEME_COOKIE = 'imbd_theme';
   function setThemeCookie(value) {
@@ -107,6 +127,9 @@
   document.querySelectorAll('[data-bar-height]').forEach(function (el) {
     el.style.height = el.dataset.barHeight + '%';
   });
+  document.querySelectorAll('[data-bar-width]').forEach(function (el) {
+    el.style.width = el.dataset.barWidth + '%';
+  });
 
   // ---- CSRF-aware fetch helper ----
   window.IMBD.post = function (url, data) {
@@ -154,4 +177,85 @@
       msisdnInput.value = msisdnInput.value.replace(/\D/g, '').slice(0, 11);
     });
   }
+
+  // ---- Scroll-reveal for [data-reveal] sections ----
+  var revealEls = document.querySelectorAll('[data-reveal]');
+  if (revealEls.length) {
+    if ('IntersectionObserver' in window) {
+      var revealObserver = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-revealed');
+            revealObserver.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.15 });
+      revealEls.forEach(function (el) { revealObserver.observe(el); });
+    } else {
+      revealEls.forEach(function (el) { el.classList.add('is-revealed'); });
+    }
+  }
+
+  // ---- Animated counters for [data-count-to] stat values ----
+  function animateCount(el) {
+    var target = parseFloat(el.dataset.countTo || '0');
+    var decimals = parseInt(el.dataset.countDecimals || '0', 10);
+    var start = performance.now();
+    var duration = 900;
+    function tick(now) {
+      var progress = Math.min(1, (now - start) / duration);
+      var eased = 1 - Math.pow(1 - progress, 3);
+      el.textContent = (target * eased).toFixed(decimals);
+      if (progress < 1) requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  }
+  var countEls = document.querySelectorAll('[data-count-to]');
+  if (countEls.length) {
+    if ('IntersectionObserver' in window) {
+      var countObserver = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (entry.isIntersecting) {
+            animateCount(entry.target);
+            countObserver.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.4 });
+      countEls.forEach(function (el) { countObserver.observe(el); });
+    } else {
+      countEls.forEach(function (el) { el.textContent = el.dataset.countTo; });
+    }
+  }
+
+  // ---- Header gains a shadow once the page scrolls (public or app topbar, never both) ----
+  var scrollHeader = document.querySelector('.site-header, .app-topbar');
+  if (scrollHeader) {
+    var onScroll = function () {
+      scrollHeader.classList.toggle('is-scrolled', window.scrollY > 4);
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+  }
+
+  // ---- Homepage sample-quiz teaser: click-to-reveal, purely client-side ----
+  document.querySelectorAll('.sample-quiz').forEach(function (box) {
+    var correct = box.dataset.answer;
+    var options = box.querySelectorAll('.quiz-option');
+    var answered = false;
+    options.forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        if (answered) return;
+        answered = true;
+        options.forEach(function (o) {
+          if (o.dataset.answer === correct) o.classList.add('is-correct');
+          else if (o === btn) o.classList.add('is-incorrect');
+        });
+        var hint = box.querySelector('.js-sample-quiz-hint');
+        if (hint) {
+          hint.textContent = (btn.dataset.answer === correct ? 'ঠিক ধরেছেন! 🎉 ' : 'এইবার হয়নি। ') +
+            'পুরো Quiz Access পেতে Subscribe করুন।';
+        }
+      });
+    });
+  });
 })();

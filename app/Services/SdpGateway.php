@@ -6,12 +6,13 @@ namespace App\Services;
 use App\Exceptions\GatewayException;
 
 /**
- * Production driver. Stubbed: the real SDP SDP/OTP API contract (endpoints,
- * request/response shapes, callback signature format) has not been received
- * yet — see docs/FEATURES.md for the open item. Every method throws until
- * the real integration is wired in; bootstrap.php refuses to boot this driver
- * in production, and GatewayFactory refuses it in production too, so there is
- * no path for this stub to run against real users.
+ * Production driver. Stubbed: the real SDP (Service Delivery Platform) OTP/
+ * billing API contract (endpoints, request/response shapes, callback
+ * signature format) has not been received yet — see docs/FEATURES.md for the
+ * open item. Every method throws until the real integration is wired in;
+ * bootstrap.php refuses to boot this driver in production, and GatewayFactory
+ * refuses it in production too, so there is no path for this stub to run
+ * against real users.
  */
 final class SdpGateway implements SubscriptionGateway
 {

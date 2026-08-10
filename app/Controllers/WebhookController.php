@@ -12,13 +12,13 @@ use App\Services\GatewayFactory;
 
 /**
  * SDP async callbacks (charge settlement, STOP-SMS unsubscribe). No CSRF
- * here — the caller is SDP, not a browser with our session cookie.
+ * here — the caller is the SDP vendor, not a browser with our session cookie.
  * Authenticity comes from the signature check plus (optionally) an IP
  * allowlist, both inside the gateway implementation.
  *
  * The event is only recorded and queued here, never applied inline — a slow
- * synchronous state-machine write would make SDP time out and retry the
- * same event, and this endpoint needs to answer 200 fast either way.
+ * synchronous state-machine write would make the vendor time out and retry
+ * the same event, and this endpoint needs to answer 200 fast either way.
  * cron/queue_worker.php drains the actual state transition.
  */
 final class WebhookController extends Controller
@@ -38,7 +38,7 @@ final class WebhookController extends Controller
             throw new HttpException(422, 'missing event_id');
         }
 
-        // Idempotency: SDP may retry a webhook it thinks failed.
+        // Idempotency: the SDP vendor may retry a webhook it thinks failed.
         $already = Db::value('SELECT id FROM webhook_events WHERE event_id = ?', [$eventId]);
         if ($already !== null) {
             return $this->json(['received' => true, 'duplicate' => true]);

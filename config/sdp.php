@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 
+/** The carrier-billing SDP (Service Delivery Platform) integration — vendor-agnostic by design. */
 return [
     'driver'     => env('SDP_DRIVER', 'mock'),
     'base_url'   => rtrim((string) env('SDP_BASE_URL', ''), '/'),

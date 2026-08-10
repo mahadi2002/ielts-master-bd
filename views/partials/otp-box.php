@@ -36,7 +36,7 @@
     </div>
 
     <div class="lightning" aria-hidden="true">⚡</div>
-    <p class="text-center fs-sm">Daily মাত্র ৳<?= e($dailyAmount ?? '2.78') ?> — যেকোনো সময় Unsubscribe করুন</p>
+    <p class="text-center fs-sm">Daily মাত্র ৳<?= e($dailyAmount ?? '2.78') ?> (<?= e($taxNote ?? 'Incl. VAT, SD & SC') ?>) — যেকোনো সময় Unsubscribe করুন</p>
 
     <button type="submit" class="btn btn--accent btn--block btn--lg">OTP পাঠান →</button>
   </form>

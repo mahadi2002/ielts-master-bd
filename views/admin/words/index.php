@@ -8,7 +8,7 @@
 $this->layout('layouts/admin', ['title' => 'Words']);
 $totalPages = max(1, (int) ceil($total / $limit));
 ?>
-<div class="d-actions" style="justify-content:space-between;">
+<div class="d-actions d-actions--between">
   <h1 class="section-title">Words (<?= (int) $total ?>)</h1>
   <a href="/admin/words/new" class="btn btn--primary">➕ নতুন শব্দ</a>
 </div>

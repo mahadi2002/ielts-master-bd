@@ -4,8 +4,8 @@
     <h1>Terms &amp; Conditions</h1>
 
     <h3>Subscription &amp; Billing</h3>
-    <p>IELTS Master BD একটি Daily Subscription Service — মাত্র ৳<?= e($dailyAmount ?? '2.78') ?>/day, সরাসরি
-      আপনার Robi/Airtel Balance থেকে কাটা হয়। বর্তমানে শুধু Robi ও Airtel Number সাপোর্টেড।</p>
+    <p>IELTS Master BD একটি Daily Subscription Service — মাত্র ৳<?= e($dailyAmount ?? '2.78') ?>/day (<?= e($taxNote ?? 'Incl. VAT, SD & SC') ?>), সরাসরি
+      আপনার Robi/Airtel Balance থেকে কাটা হয়। এই মূল্যে সরকার নির্ধারিত VAT, Supplementary Duty (SD) ও Surcharge (SC) অন্তর্ভুক্ত — এর বাইরে অতিরিক্ত কোনো চার্জ কাটা হয় না। বর্তমানে শুধু Robi ও Airtel Number সাপোর্টেড।</p>
 
     <h3>Unsubscribe</h3>
     <p>যেকোনো সময় Account পাতা থেকে Unsubscribe করতে পারবেন, অথবা <?= e($shortcode ?? '16216') ?> নম্বরে

@@ -16,6 +16,9 @@ $hasAccess = $userId !== null && SubscriptionService::hasAccess($userId);
     <a href="/expired" class="btn btn--ghost btn--sm">Account</a>
   <?php else: ?>
     <a href="/login" class="link-muted">Login</a>
-    <a href="/subscribe" class="btn btn--accent btn--sm">মাত্র ৳<?= e($dailyAmount ?? '2.78') ?>/day</a>
+    <a href="/subscribe" class="btn btn--accent btn--sm btn--stacked">
+      <span>Subscribe Now</span>
+      <span class="btn__price">৳<?= e($dailyAmount ?? '2.78') ?>/day (<?= e($taxNote ?? 'Incl. VAT, SD & SC') ?>)</span>
+    </a>
   <?php endif; ?>
 </nav>

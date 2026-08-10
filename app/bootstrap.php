@@ -123,5 +123,6 @@ register_shutdown_function(static function (): void {
 // ── Values every view can rely on ──────────────────────────────────────
 App\Core\View::share('appName', (string) config('app.name'));
 App\Core\View::share('dailyAmount', number_format((float) config('sdp.amount', 2.78), 2));
+App\Core\View::share('taxNote', 'Incl. VAT, SD & SC');
 App\Core\View::share('shortcode', (string) config('sdp.sms.shortcode'));
 App\Core\View::share('operatorNote', (string) config('operators.display_note'));

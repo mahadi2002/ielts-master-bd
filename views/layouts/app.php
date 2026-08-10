@@ -51,7 +51,7 @@ $isCurrent = static function (string $href) use ($currentPath): bool {
 <div class="app-shell">
   <header class="app-topbar">
     <div class="wrap app-topbar__inner">
-      <a class="logo" href="/app">
+      <a class="logo" href="/">
         <?= View::partial('partials/logo') ?>
         <span><?= e($appName) ?></span>
       </a>
