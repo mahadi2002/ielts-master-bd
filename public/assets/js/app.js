@@ -123,12 +123,16 @@
     if (el) el.textContent = value;
   };
 
-  // ---- Server-computed dynamic sizes (CSP-safe: JS DOM property, not an inline style attribute) ----
+  // ---- Server-computed dynamic sizes (CSP-safe: JS DOM property, not an inline style
+  // attribute) — scaleX/scaleY, not width/height, so the browser animates a transform
+  // instead of thrashing layout on every frame. ----
   document.querySelectorAll('[data-bar-height]').forEach(function (el) {
-    el.style.height = el.dataset.barHeight + '%';
+    var pct = Math.max(parseFloat(el.dataset.barHeight) || 0, 3); // keep a visible sliver at 0
+    el.style.transform = 'scaleY(' + (pct / 100) + ')';
   });
   document.querySelectorAll('[data-bar-width]').forEach(function (el) {
-    el.style.width = el.dataset.barWidth + '%';
+    var pct = parseFloat(el.dataset.barWidth) || 0;
+    el.style.transform = 'scaleX(' + (pct / 100) + ')';
   });
 
   // ---- CSRF-aware fetch helper ----

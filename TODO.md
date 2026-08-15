@@ -30,7 +30,7 @@
 ## Before actually shipping this
 - Fresh `APP_KEY` / `HASH_PEPPER` on the real server, not the dev ones
   committed nowhere but generated locally.
-- Delete both seeded demo accounts (`01811000000` admin, `01611000000`
+- Delete both seeded demo accounts (`01811000001` admin, `01611000001`
   subscriber) before going live, or run them through `/account/delete`.
 - Get real SDP credentials, flip `SDP_DRIVER` to `sdp`, test one
   real charge before opening signups.

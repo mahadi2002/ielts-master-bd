@@ -34,9 +34,12 @@ phone number suffix: a number ending in `00` fails soft (→ grace), `99`
 fails hard (→ stays unpaid), anything else succeeds.
 
 The seed data includes two accounts, both already active so `/login` can be
-exercised immediately: a plain subscriber (`01611000000`, Airtel) and an
-admin (`01811000000`, Robi, `role = 'admin'`) — same OTP sign-in for both,
-the admin one just also gets `/admin`.
+exercised immediately: a plain subscriber (`01611000001`, Airtel) and an
+admin (`01811000001`, Robi, `role = 'admin'`) — same OTP sign-in for both,
+the admin one just also gets `/admin`. Both deliberately end in `01`, not
+`00`/`99` — those suffixes force-fail in the charge simulation above, so a
+demo account using one silently breaks itself the moment its 24h period
+lapses and it tries to re-charge.
 
 ## Running cron manually
 

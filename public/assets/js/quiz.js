@@ -35,7 +35,7 @@
     elQuestion.textContent = q.question;
 
     var pct = (index / quizzes.length) * 100;
-    if (elProgressFill) elProgressFill.style.width = pct + '%';
+    if (elProgressFill) elProgressFill.style.transform = 'scaleX(' + (pct / 100) + ')';
     if (elProgressText) elProgressText.textContent = (index + 1) + ' / ' + quizzes.length;
 
     elOptions.innerHTML = '';

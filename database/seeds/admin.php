@@ -45,6 +45,10 @@ function seedSubscriber(string $msisdn, string $operator, string $role): void
 }
 
 // Robi (018) — admin. Airtel (016) — a plain subscriber. Different prefixes
-// so the two are easy to tell apart while testing.
-seedSubscriber('01811000000', 'robi', 'admin');
-seedSubscriber('01611000000', 'airtel', 'user');
+// so the two are easy to tell apart while testing. Last two digits are "01",
+// deliberately NOT "00" or "99" — MockGateway::charge() treats those two
+// suffixes as forced failure simulations (soft/hard), so a demo account
+// ending in either of them silently "expires itself" the moment its period
+// lapses and it needs to re-charge, which looks exactly like a bug.
+seedSubscriber('01811000001', 'robi', 'admin');
+seedSubscriber('01611000001', 'airtel', 'user');

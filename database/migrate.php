@@ -52,6 +52,27 @@ $pdo->exec("CREATE DATABASE IF NOT EXISTS `$dbName` CHARACTER SET utf8mb4 COLLAT
 $pdo->exec("USE `$dbName`");
 $pdo->exec("SET time_zone = '+06:00'");
 
+// Self-healing runtime user: local MySQL/MariaDB installs (this one included)
+// can lose manually-created users on an unclean shutdown / crash recovery —
+// the schema survives, the user grant doesn't. Recreating it here, every
+// run, means a wiped grant is fixed by the next `migrate.php` instead of a
+// confusing "Access denied" the next time a page loads. Only runs when the
+// migrate connection is actually privileged enough to create users; skipped
+// (with a warning, not a failure) otherwise.
+$appUser = (string) $cfg['user'];
+$appPass = (string) $cfg['pass'];
+if ($appUser !== '' && $appUser !== (string) $cfg['migrate_user']) {
+    try {
+        $pdo->exec("CREATE USER IF NOT EXISTS " . $pdo->quote($appUser) . "@'localhost' IDENTIFIED BY " . $pdo->quote($appPass));
+        $pdo->exec("ALTER USER " . $pdo->quote($appUser) . "@'localhost' IDENTIFIED BY " . $pdo->quote($appPass));
+        $pdo->exec("GRANT SELECT, INSERT, UPDATE, DELETE ON `$dbName`.* TO " . $pdo->quote($appUser) . "@'localhost'");
+        $pdo->exec('FLUSH PRIVILEGES');
+        out("Runtime user `$appUser`\@localhost ensured on `$dbName`.");
+    } catch (PDOException $e) {
+        out("! Could not ensure runtime user `$appUser` (migrate user lacks GRANT rights?): " . $e->getMessage());
+    }
+}
+
 Db::setPdo($pdo);
 
 // The ledger table bootstraps itself — it is not a migration file.
