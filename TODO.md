@@ -21,23 +21,18 @@
   step up if someone wants to invest the time.
 
 ## Billing
-- `SdpGateway` is stubbed — every method throws, on purpose, because
-  there's no real API doc yet to build against. Everything else (OTP, the
-  state machine, webhooks, the charge cron) works end to end against
-  `MockGateway`. Swapping to production is filling in the real endpoint
-  shapes once the SDP vendor provides them, plus flipping `SDP_DRIVER` in `.env`.
-- `config/operators.php`'s Robi/Airtel prefix mapping (018 Robi, 016 Airtel
-  post-merger) reflects the current BTRC allocation as best understood —
-  worth a direct check with the SDP vendor before launch, since this determines who
-  can even sign up.
+There is none. The carrier-billing/OTP subscription system (SDP gateway,
+`SdpGateway`, `MockGateway`, `config/operators.php`'s Robi/Airtel prefix
+map) was removed entirely in the auth refactor — the app is a free account
+(email + password) with no payment step, so there's no billing-related
+blocked work to track here.
 
 ## Before actually shipping this
 - Fresh `APP_KEY` / `HASH_PEPPER` on the real server, not the dev ones
   committed nowhere but generated locally.
-- Delete both seeded demo accounts (`01811000001` admin, `01611000001`
-  subscriber) before going live, or run them through `/account/delete`.
-- Get real SDP credentials, flip `SDP_DRIVER` to `sdp`, test one
-  real charge before opening signups.
+- Delete both seeded demo accounts (`admin@shobdobeej.test`,
+  `demo@shobdobeej.test`) before going live, or run them through
+  `/account/delete`.
 - Nightly `mysqldump` + actually test a restore once, not just assume it
   works.
 - Run a proper security scan against a staging copy.

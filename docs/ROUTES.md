@@ -1,79 +1,83 @@
 # Routes
 
 The full table lives in `app/routes.php` — this is a reading guide to it, not
-a duplicate. Middleware keys: `csrf` `guest` `auth` `sub` `admin` `rl:<bucket>`.
+a duplicate. Middleware keys: `csrf` `guest` `auth` `admin` `rl:<bucket>`.
 
 ## Public
 
 Anyone can hit these, no session required. `/dictionary` and `/guides` are
 the free-tier SEO surface — real, useful content, not clickbait, with the
-full detail gated behind a subscription.
+full guide body gated behind login (no payment involved).
 
 | Route | What it does |
 |---|---|
-| `GET /` | Landing page — word of the day, sample quiz, subscribe box |
-| `GET /dictionary`, `/dictionary/{slug}` | Free word search, capped at 10 lookups/day per IP |
+| `GET /` | Landing page — word of the day, sample quiz |
+| `GET /dictionary`, `/dictionary/{slug}` | Free word search, capped at 10 lookups/day per IP (`rl:dict_search`) |
 | `GET /guides`, `/guides/{slug}` | Guide library — title + excerpt only |
 | `GET /privacy`, `/terms`, `/about` | Static pages |
 | `GET /contact`, `POST /contact` | Support form → `contact_messages`, not just an audit-log entry |
 | `GET /sitemap.xml` | Generated from published words + guides |
 | `GET /health` | Runs `SELECT 1` — what an uptime monitor hits |
 
-## Auth (OTP)
+## Auth (email + password)
 
 | Route | What it does |
 |---|---|
-| `GET /subscribe` | Phone number entry |
-| `POST /subscribe/otp` | Sends the code, rate-limited by IP and by the number itself |
-| `GET/POST /subscribe/verify` | Code entry + verification |
-| `POST /subscribe/resend` | Resend, subject to the 60s cooldown |
-| `GET /login` | Same mechanism, framed for a returning subscriber |
+| `GET/POST /register` | Create an account (`guest` only) |
+| `GET/POST /login` | Email + password sign-in (`guest` only). For a `role='admin'` account this redirects into the TOTP step below before a session is granted. |
 | `POST /logout` | Ends the session |
+| `GET/POST /forgot-password` | Request a reset link — same response whether or not the email exists |
+| `GET/POST /reset-password/{slug}` | Consume the reset link (selector+verifier token), set a new password |
 
-## Gated app (`auth` + `sub` — re-checked on every request)
+## Admin second factor (TOTP)
+
+Reached only mid-login, after the password check but before a session is
+granted, for `role = 'admin'` accounts specifically. `guest` applies here
+the same way it does above — these are only reachable while
+`Session::userId()` is still null.
 
 | Route | What it does |
 |---|---|
-| `GET /app` | Dashboard — streak, today's goal, weekly activity, weak words |
-| `GET /app/learn`, `POST /app/learn/mark` | The daily flashcard session |
-| `GET /app/words`, `/app/words/{slug}` | Full catalog browse + detail |
-| `GET /app/review`, `POST /app/review/answer` | SM-2 spaced-repetition queue |
+| `GET/POST /admin/totp/enroll` | First-time setup — shows the secret/QR once, requires one correct code before it's saved |
+| `GET/POST /admin/totp/verify` | Every login after enrollment — 6-digit authenticator code |
+
+## Gated app (`auth` only — no billing/subscription check)
+
+| Route | What it does |
+|---|---|
+| `GET /app` | Dashboard — streak, today's goal, weekly activity, weak words, badges |
+| `GET /app/session` | The blended learn+review card stack (interleaves new-word intro cards with due SM-2 review cards) |
+| `GET /app/session/summary` | Polled once the on-page queue empties, to report the session-end streak delta |
+| `GET /app/learn`, `GET /app/review` | Legacy paths — both redirect to `/app/session` (`SessionController@legacy`) |
+| `POST /app/learn/mark` | Marks a word learned — still the endpoint the "new" cards in `/app/session` post to |
+| `POST /app/review/answer` | Records an SM-2 review rating — still the endpoint the "review" cards in `/app/session` post to |
+| `GET /app/words`, `/app/words/{slug}` | Full catalog browse + detail, filterable by band |
 | `GET /app/quiz`, `POST /app/quiz/submit` | MCQ / fill-in-the-blank practice |
 | `GET /app/collection` | Exclusive words unlocked so far |
 | `GET /app/guides`, `/app/guides/{slug}` | Full guide body |
 | `GET /app/calendar` | Monthly view of completed-goal days |
-| `GET /app/qa`, `/app/qa/ask`, `POST /app/qa`, `/app/qa/{id}` | Ask-a-question loop |
+| `GET /app/qa`, `/app/qa/ask`, `POST /app/qa`, `/app/qa/{id}` | Ask-a-question loop (`rl:qa_post` on the POST) |
 
-## Account (`auth` only — no `sub`, deliberately)
-
-Reachable regardless of subscription state, including `pending` — someone
-who hasn't been charged yet still needs a way out.
+## Account (`auth` only)
 
 | Route | What it does |
 |---|---|
-| `GET /account` | Status, current period, resubscribe/unsubscribe links |
-| `GET/POST /account/unsubscribe` | Ends the subscription, keeps the account |
+| `GET /account` | Account details |
 | `POST /account/delete` | Anonymizes the account (see SECURITY.md) |
-| `GET /expired` | Shown when `sub` middleware blocks a gated route |
-
-## Webhooks
-
-| Route | What it does |
-|---|---|
-| `POST /webhooks/sdp` | No CSRF (the caller is the SDP vendor, not a browser) — authenticity comes from signature verification inside the gateway. Queues a job, never applies the state change inline. |
 
 ## Admin (`admin` — a `users.role = 'admin'` account, no separate login; optional IP allowlist)
 
-Signs in through the same `/subscribe` OTP flow as any subscriber — the
-`admin` middleware only adds a role check on top of the ordinary logged-in
-state. Signs out through the same `POST /logout` too.
+Signs in through the same `/login` email+password flow as anyone, plus the
+TOTP second factor above — the `admin` middleware only adds a role check
+(and, if `ADMIN_IP_ALLOWLIST` is set, an IP check) on top of the ordinary
+logged-in state. Signs out through the same `POST /logout` too.
 
 | Route | What it does |
 |---|---|
-| `GET /admin` | Subscriber counts, charge totals, exclusive-pool alerts |
+| `GET /admin` | Word/user counts, new-users-this-week, open questions, exclusive-pool alerts |
+| `GET /admin/logs` | Audit log viewer |
 | `/admin/words/*` | Word CRUD |
 | `/admin/guides/*` | Guide CRUD |
 | `/admin/qa/*` | Answer open questions |
-| `/admin/users/*` | Search by last 4 digits, change status |
+| `/admin/users/*` | Search by email, change status (`active`/`blocked`) |
 | `/admin/contact/*` | The support inbox — new / read / resolved |
-| `GET /admin/logs` | Audit log viewer |

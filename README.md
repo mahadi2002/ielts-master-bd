@@ -2,8 +2,8 @@
 
 Daily-goal IELTS vocabulary app for Bangladeshi learners: spaced-repetition
 review, band-tagged word lists, quizzes, a guide library, a study calendar,
-and an ask-a-question loop — funded by a ৳2.78/day carrier-billed
-subscription (Robi/Airtel), no card, no wallet app, just an OTP.
+and an ask-a-question loop — a free account (email + password), no billing,
+no OTP, no carrier involved.
 
 ## Stack
 
@@ -14,13 +14,13 @@ deferred, no build step. No ORM — a thin PDO wrapper.
 
 ## Docs
 
-- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — request lifecycle, layers, what to know before touching Sessions/Crypto/the gateway
+- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — request lifecycle, layers, what to know before touching Sessions/Crypto/TOTP
 - [`docs/ROUTES.md`](docs/ROUTES.md) — the full route table, grouped by access level
 - [`docs/DATABASE.md`](docs/DATABASE.md) — every table, migration by migration
 - [`docs/FEATURES.md`](docs/FEATURES.md) — what's built, what's gated, what's still open
-- [`docs/SECURITY.md`](docs/SECURITY.md) — encryption, sessions, rate limiting, CSP, audit log
+- [`docs/SECURITY.md`](docs/SECURITY.md) — password/TOTP handling, sessions, rate limiting, CSP, audit log
 - [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) — shared-cPanel deploy steps, cron entries
-- [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md) — local setup, the mock OTP flow, running tests
+- [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md) — local setup, seeded demo accounts, running tests
 
 ## Quick start
 
@@ -47,17 +47,17 @@ C:\xampp\php\php.exe -S 127.0.0.1:8000 -t public public/router-dev.php
 purpose (shared infrastructure) — `C:\xampp\mysql\bin\mysqladmin.exe -u
 root shutdown` if you want it down too.
 
-Full walkthrough, including the mock OTP flow and demo accounts, is in
-[`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md).
+Full walkthrough, including the seeded demo accounts and the admin TOTP
+dev-bypass code, is in [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md).
 
 ## Known open items
 
 Tracked plainly rather than glossed over — see the end of
-[`docs/FEATURES.md`](docs/FEATURES.md#known-open-items): the real SDP API
-contract hasn't arrived yet, the seed word list (213 words) is still
-author-written rather than a licensed catalog, and the operator prefix map
-is worth a final check against BTRC before
-launch.
+[`docs/FEATURES.md`](docs/FEATURES.md#known-open-items): the seed word list
+(213 words) is still author-written rather than a licensed catalog, the
+guide library is still a sampler (7 guides across 6 categories), and a
+native Bangla speaker still needs to review all the word/guide copy before
+this goes live. See [`TODO.md`](TODO.md) for the full list.
 
 ## License
 

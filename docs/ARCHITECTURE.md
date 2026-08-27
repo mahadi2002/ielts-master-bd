@@ -10,8 +10,8 @@ Every request hits `public/index.php`. That's the only PHP file the web
 server ever executes directly. It:
 
 1. Loads `app/bootstrap.php` — sets up the autoloader, reads `.env`, checks
-   a few things that would be bad to get wrong in production (debug mode on,
-   mock billing driver on, missing encryption keys), registers error handlers.
+   a few things that would be bad to get wrong in production (debug mode
+   on, missing/malformed `APP_KEY`/`HASH_PEPPER`), registers error handlers.
 2. Builds a `Request` from the superglobals.
 3. Starts the session (custom DB-backed handler, more on that below).
 4. Hands the request to the `Router`, which matches it against the table in
@@ -33,15 +33,17 @@ simpler to read than wiring everything through a container.
 Controllers/    thin — pull input, call a service or repo, pick a view
 Controllers/Admin/  CRUD for every content type, the contact inbox, the
                 audit-log viewer — gated by role, not a separate login
-Services/       the actual business logic (billing state machine, OTP
-                flow, spaced repetition scheduling, exclusive-word
-                selection, calendar aggregation)
+Services/       the actual business logic (SM-2 spaced-repetition
+                scheduling, exclusive-word selection, streaks, daily-goal
+                progress, calendar aggregation)
 Repositories/   all the SQL lives here, nowhere else. Every query is a
                 prepared statement. Sort columns are read from an allowlist
                 in config/content.php, never taken from user input directly.
 Core/           the framework-shaped stuff: Router, Request, Response,
                 View, Db, Session, Csrf, Crypto, Validator, RateLimit,
                 Logger, Markdown, Helpers.php (global functions)
+Support/        standalone primitives with no framework dependency — Totp
+                (RFC 6238) is the one example
 Middleware/     one class per cross-cutting concern, chained per-route
 ```
 
@@ -54,52 +56,55 @@ it's just PHP requiring PHP files with `extract()`'d variables.
 ## Things worth knowing before you touch them
 
 **Sessions live in the database**, not in files. The whole reason for that:
-when someone's subscription lapses, we need to kill their session *right
-now*, not whenever PHP's garbage collector gets around to expiring a file.
-`SubscriptionService` deletes the relevant `sessions` rows the moment access
-is lost, so the next request from that browser — even mid-page — gets
-bounced. See `App\Core\Session` and `App\Services\SubscriptionService`.
+account status changes — a password reset, an admin blocking an account —
+need to kill access on the *next* request, not whenever PHP's garbage
+collector gets around to expiring a file. `Session::revokeAllForUser()`
+deletes the relevant `sessions` rows the moment that happens (called from
+`AuthController::resetPassword()` and from `RequireAuth` when it catches a
+now-blocked account mid-session), so the next request from that browser —
+even mid-page — gets bounced. See `App\Core\Session`.
 
-**Nothing decides access from the session.** `RequireSubscription` (the
-middleware gating everything under `/app`) re-reads the subscription status
-from the database on every single request. No cached flag, no "logged in =
-paid" shortcut. Slightly more DB load, way harder to get wrong.
+**Auth re-checks the account on every request, not just at login.**
+`RequireAuth` (the middleware gating everything under `/app` and
+`/account`) re-reads `users.status` from the database on every single
+request — a session id being present isn't enough, the account behind it
+also has to still be `active`. No cached flag, no "session exists = still
+allowed" shortcut. Slightly more DB load, way harder to get wrong.
 
-**Phone numbers are encrypted, not hashed-for-lookup-only.** `users.msisdn_enc`
-is AES-256-GCM ciphertext (needs `APP_KEY` to reverse), and a separate
-one-way HMAC (`users.msisdn_hash`, keyed by `HASH_PEPPER`) is what queries
-actually filter on. Two different secrets, two different jobs — losing
-`HASH_PEPPER` alone breaks lookups but doesn't expose anything; losing
-`APP_KEY` alone doesn't let you find a specific user's row without also
-having the hash. See `App\Core\Crypto`.
+**Auth is email + password, with TOTP layered on top for admins only.**
+`AuthController::login()` looks the account up by email, runs
+`password_verify()` (always, even against a dummy hash when the email
+doesn't exist, so the timing is the same either way — see SECURITY.md), and
+for a `role = 'user'` account that's the whole story:
+`Session::userId()` gets set and the request is done. For `role = 'admin'`,
+login instead redirects into `/admin/totp/enroll` (first time) or
+`/admin/totp/verify` (every time after) — `Session::userId()` stays unset
+until a 6-digit authenticator-app code also verifies. See
+`App\Support\Totp` and SECURITY.md's Admin 2FA section.
 
-**The billing gateway is behind an interface.** `SubscriptionGateway` has
-two implementations — `MockGateway` for local dev (generates real OTPs,
-simulates charge success/failure based on the phone number's last two
-digits) and `SdpGateway` for production, which nobody outside this one
-class knows exists. It's currently a stub: the real SDP vendor's API
-contract hasn't arrived yet, so every method throws rather than guessing at
-an endpoint shape. Swap the driver via `.env`, nothing else moves.
+**Free and gated-by-login content are separate queries, not separate views
+of the same query.** `GuideRepo::findTeaserBySlug()` never selects
+`body_md`; `GuideRepo::findBySlug()` (full body) is only ever called from a
+route behind `RequireAuth`. The same split applies to exclusive reward
+words — `WordRepo::findPublicBySlug()` (used by the public `/dictionary`)
+filters `is_exclusive = 0`, and `WordController::show()` checks the user
+actually unlocked a given exclusive word (`CollectionRepo::has()`) before
+showing it, 404ing otherwise exactly like a nonexistent slug would. This is
+enforced at the query/controller level, not the template — a bug in a view
+can't leak what was never fetched.
 
-**Free and gated content are separate queries, not separate views of the
-same query.** `GuideRepo::findTeaserBySlug()` never selects `body_md`;
-`GuideRepo::findBySlug()` (full body) is only ever called from a route
-behind `RequireSubscription`. The same split applies to exclusive reward
-words — `WordRepo::findPublicBySlug()` filters `is_exclusive = 0`, and the
-gated word page checks the user actually unlocked an exclusive word before
-showing it. This is enforced at the query, not the template — a bug in a
-view can't leak what was never fetched.
+**There is no subscription/billing gate anywhere in this app.** Everything
+under `/app` is gated purely by `RequireAuth` — having an account and being
+logged in is the only requirement. The daily-goal exclusive-word reward
+(`ExclusiveWordService`) is a gamification mechanic, not a paywall.
 
 ## Cron jobs
 
-Four scripts in `cron/`, each wrapped in a file lock so two overlapping runs
-don't double-process anything:
+Three scripts in `cron/`, each wrapped in a file lock (`cron/_lock.php`,
+`flock()`) so two overlapping runs don't double-process anything:
 
-- `charge_cycle.php` — hourly, charges whatever subscriptions are due
-- `queue_worker.php` — every minute, drains the `jobs` table (right now
-  that's just applying webhook events after they've already been
-  acknowledged, so the SDP vendor isn't kept waiting on a slow DB write)
-- `study_tasks.php` — daily, breaks streaks for users who went quiet past
-  their one-day freeze grace
-- `cleanup.php` — daily, purges old rate-limit rows, expired OTPs, stale
-  sessions, and anonymizes users who unsubscribed a long time ago
+- `study_tasks.php` — daily at 00:15, breaks streaks for users who went
+  quiet past their one-day freeze grace
+- `cleanup.php` — daily at 03:00, purges old rate-limit rows, stale
+  sessions, expired `audit_log` rows past the retention window, and expired
+  `password_resets` rows

@@ -14,8 +14,9 @@
    ```
    php -r "echo base64_encode(random_bytes(32)), PHP_EOL;"
    ```
-   Leave `SDP_DRIVER=mock` — the whole product is buildable and
-   demoable against it, no real billing credentials needed.
+   Run that twice — `APP_KEY` and `HASH_PEPPER` must be different values.
+   Nothing else needs a real credential to run locally; there's no external
+   service in the loop.
 4. Run it:
    ```
    php -S 127.0.0.1:8000 -t public public/router-dev.php
@@ -25,21 +26,25 @@
    without it every asset request would fall through to the front
    controller and 404.
 
-## Trying the OTP flow without a real phone
+## Signing in without setting anything up
 
-`MockGateway` generates a real 6-digit code and, when `APP_DEBUG=true`,
-flashes it directly on the OTP screen — no SMS needed. The universal dev
-code `123456` also always verifies. Charge simulation is deterministic by
-phone number suffix: a number ending in `00` fails soft (→ grace), `99`
-fails hard (→ stays unpaid), anything else succeeds.
+Login is plain email + password — nothing external to fake. The seed data
+(`database/seeds/admin.php`) includes two accounts, both already active so
+`/login` can be exercised immediately:
 
-The seed data includes two accounts, both already active so `/login` can be
-exercised immediately: a plain subscriber (`01611000001`, Airtel) and an
-admin (`01811000001`, Robi, `role = 'admin'`) — same OTP sign-in for both,
-the admin one just also gets `/admin`. Both deliberately end in `01`, not
-`00`/`99` — those suffixes force-fail in the charge simulation above, so a
-demo account using one silently breaks itself the moment its 24h period
-lapses and it tries to re-charge.
+- `demo@shobdobeej.test` / `ChangeMe123!` — a plain user, `role = 'user'`.
+- `admin@shobdobeej.test` / `ChangeMe123!` — `role = 'admin'`, so logging in
+  redirects into the TOTP second factor first (`/admin/totp/enroll` the
+  first time, `/admin/totp/verify` after). Change or delete both before any
+  real deployment.
+
+For the admin TOTP step, `App\Support\Totp` exposes the current dev code
+right on the enroll/verify page whenever `APP_DEBUG=true`
+(`AuthController::totpEnrollForm()` / `totpVerifyForm()` pass it to the
+view as `devCode`) — no authenticator app needed locally. There's also a
+universal dev bypass code, `123456`, which is accepted in place of the real
+code as long as `APP_DEBUG=true` (`AuthController::DEV_TOTP_CODE`); it is
+never accepted in production.
 
 ## Running cron manually
 
@@ -47,8 +52,6 @@ Each script refuses to run outside `PHP_SAPI === 'cli'` and takes its own
 `flock()`, so it's safe to just run them directly while testing:
 
 ```
-php cron/queue_worker.php
-php cron/charge_cycle.php
 php cron/study_tasks.php
 php cron/cleanup.php
 ```
@@ -57,7 +60,7 @@ php cron/cleanup.php
 
 - `php -l` every touched file.
 - `php tests/smoke.php` — a handful of plain assertions against the real
-  security primitives (CSRF token round-trip, MSISDN normalization,
+  security primitives (CSRF token round-trip, `Crypto` encrypt/decrypt +
   blind-index determinism, SM-2 scheduling math), not mocked collaborators.
 - Actually drive the feature in a browser — fill in the form, click the
   button, read what comes back. Passing lint and a clean review aren't the
