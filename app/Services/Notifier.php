@@ -35,6 +35,32 @@ final class Notifier
         }
     }
 
+    /**
+     * The forgot-password link. Best-effort like every other Notifier method
+     * here — if mail() fails, the request still returns the same generic
+     * "if that email exists, a link was sent" response either way, so a
+     * failed send never leaks whether the address was registered.
+     */
+    public static function passwordReset(string $toEmail, string $resetUrl): bool
+    {
+        $subject = (string) config('app.name') . ' — Password Reset';
+        $body    = "একটি Password Reset অনুরোধ পাওয়া গেছে।\n\n"
+                 . "নতুন Password সেট করতে এই লিংকে যান (৩০ মিনিটের জন্য কার্যকর):\n{$resetUrl}\n\n"
+                 . "আপনি যদি এই অনুরোধ না করে থাকেন, এই মেইলটি উপেক্ষা করুন।";
+        $headers = 'From: no-reply@' . self::domain() . "\r\nContent-Type: text/plain; charset=UTF-8";
+
+        try {
+            $sent = @mail($toEmail, $subject, $body, $headers);
+            if (!$sent) {
+                Logger::warning('notifier.mail_failed', ['context' => 'password_reset']);
+            }
+            return $sent;
+        } catch (\Throwable $e) {
+            Logger::warning('notifier.mail_exception', ['error' => $e->getMessage()]);
+            return false;
+        }
+    }
+
     private static function domain(): string
     {
         $host = parse_url((string) config('app.url'), PHP_URL_HOST);

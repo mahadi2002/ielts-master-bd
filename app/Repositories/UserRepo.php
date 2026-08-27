@@ -3,13 +3,11 @@ declare(strict_types=1);
 
 namespace App\Repositories;
 
-use App\Core\Crypto;
 use App\Core\Db;
-use App\Support\Operators;
 
 final class UserRepo
 {
-    private const COLUMNS = 'id, msisdn_hash, msisdn_last4, operator, display_name, target_band,
+    private const COLUMNS = 'id, email, display_name, target_band,
                              daily_goal_type, daily_goal_count, role, status, locale, created_at,
                              last_login_at, anonymized_at';
 
@@ -18,68 +16,46 @@ final class UserRepo
         return Db::first('SELECT ' . self::COLUMNS . ' FROM users WHERE id = ?', [$id]);
     }
 
-    public function findByMsisdn(string $msisdn): ?array
+    public function findByEmail(string $email): ?array
     {
         return Db::first(
-            'SELECT ' . self::COLUMNS . ' FROM users WHERE msisdn_hash = ?',
-            [Crypto::blindIndex((string) Operators::normalize($msisdn))]
+            'SELECT ' . self::COLUMNS . ' FROM users WHERE email = ?',
+            [self::normalizeEmail($email)]
         );
     }
 
-    /**
-     * Create on first subscribe, or return the existing row for a returning
-     * number. The users row is never duplicated and never deleted — billing
-     * history lives in the subscriptions table, keyed off this one row.
-     */
-    public function findOrCreate(string $msisdn): array
+    /** Includes password_hash — only the login check needs this, never carried around otherwise. */
+    public function findByEmailWithPassword(string $email): ?array
     {
-        $normalized = (string) Operators::normalize($msisdn);
-        $existing   = $this->findByMsisdn($normalized);
+        return Db::first(
+            'SELECT ' . self::COLUMNS . ', password_hash FROM users WHERE email = ?',
+            [self::normalizeEmail($email)]
+        );
+    }
 
-        if ($existing !== null) {
-            return $existing;
-        }
+    public function emailTaken(string $email): bool
+    {
+        return Db::value('SELECT 1 FROM users WHERE email = ?', [self::normalizeEmail($email)]) !== null;
+    }
 
+    public function create(string $email, string $passwordHash): int
+    {
         $id = Db::insert(
-            'INSERT INTO users (msisdn_hash, msisdn_enc, msisdn_last4, operator, status)
-             VALUES (?, ?, ?, ?, "pending")',
-            [
-                Crypto::blindIndex($normalized),
-                Crypto::encrypt($normalized),
-                Operators::last4($normalized),
-                (string) Operators::detect($normalized),
-            ]
+            "INSERT INTO users (email, password_hash, status) VALUES (?, ?, 'active')",
+            [self::normalizeEmail($email), $passwordHash]
         );
 
-        return (array) $this->find($id);
+        return (int) $id;
     }
 
-    /** Decrypt on demand — only the charging cron and support tooling need this. */
-    public function msisdnFor(int $userId): ?string
+    public function setPassword(int $userId, string $passwordHash): void
     {
-        $enc = Db::value('SELECT msisdn_enc FROM users WHERE id = ?', [$userId]);
-        return $enc === null ? null : Crypto::decrypt((string) $enc);
+        Db::exec('UPDATE users SET password_hash = ? WHERE id = ?', [$passwordHash, $userId]);
     }
 
     public function touchLogin(int $userId): void
     {
-        Db::exec('UPDATE users SET last_login_at = NOW() WHERE id = ?', [$userId]);
-    }
-
-    public function updateProfile(int $userId, ?string $displayName, ?float $targetBand): void
-    {
-        Db::exec(
-            'UPDATE users SET display_name = ?, target_band = ? WHERE id = ?',
-            [$displayName ?: null, $targetBand, $userId]
-        );
-    }
-
-    public function setGoal(int $userId, string $goalType, int $goalCount): void
-    {
-        Db::exec(
-            'UPDATE users SET daily_goal_type = ?, daily_goal_count = ? WHERE id = ?',
-            [$goalType, max(1, $goalCount), $userId]
-        );
+        Db::exec('UPDATE users SET last_login_at = now() WHERE id = ?', [$userId]);
     }
 
     public function setStatus(int $userId, string $status): void
@@ -88,70 +64,98 @@ final class UserRepo
     }
 
     /**
+     * The encrypted TOTP secret, or null if this admin hasn't enrolled yet.
+     * Deliberately not in COLUMNS/find() — only the admin-login TOTP check
+     * needs it, so it's never carried around in the ordinary user row.
+     */
+    public function totpSecretEncrypted(int $userId): ?string
+    {
+        $v = Db::value('SELECT totp_secret_encrypted FROM users WHERE id = ?', [$userId]);
+        return $v === null ? null : (string) $v;
+    }
+
+    public function setTotpSecret(int $userId, string $encryptedSecret): void
+    {
+        Db::exec(
+            'UPDATE users SET totp_secret_encrypted = ?, totp_enrolled_at = now() WHERE id = ?',
+            [$encryptedSecret, $userId]
+        );
+    }
+
+    /**
+     * The time-step counter of the last TOTP code this account was accepted
+     * on, or null if none has been accepted yet — see
+     * AuthController::totpVerifyAndConsume(), which rejects a code whose
+     * counter isn't strictly newer than this to stop replay within the
+     * ±1 step verification window.
+     */
+    public function totpLastCounter(int $userId): ?int
+    {
+        $v = Db::value('SELECT totp_last_counter FROM users WHERE id = ?', [$userId]);
+        return $v === null ? null : (int) $v;
+    }
+
+    public function setTotpLastCounter(int $userId, int $counter): void
+    {
+        Db::exec('UPDATE users SET totp_last_counter = ? WHERE id = ?', [$counter, $userId]);
+    }
+
+    /**
      * Irreversibly strip the identifiers while keeping the row, so foreign
-     * keys and learning/billing history stay intact — this is how "delete my
+     * keys and learning history stay intact — this is how "delete my
      * account" actually gets implemented without breaking every table that
      * references it.
      */
     public function anonymize(int $userId): void
     {
         Db::exec(
-            'UPDATE users
-                SET msisdn_hash = SHA2(CONCAT("anon:", id, ":", UUID()), 256),
-                    msisdn_enc = "",
-                    msisdn_last4 = "0000",
+            "UPDATE users
+                SET email = CONCAT('deleted+', id, '-', SUBSTRING(SHA2(UUID(), 256), 1, 8), '@anon.local'),
+                    password_hash = '',
                     display_name = NULL,
-                    status = "blocked",
+                    status = 'blocked',
                     anonymized_at = NOW()
-              WHERE id = ? AND anonymized_at IS NULL',
+              WHERE id = ? AND anonymized_at IS NULL",
             [$userId]
-        );
-    }
-
-    /** Admin search — by last 4 digits only. Full numbers are never displayed. */
-    public function searchByLast4(string $last4, int $limit = 50): array
-    {
-        return Db::all(
-            'SELECT u.id, u.msisdn_last4, u.operator, u.status, u.created_at, u.last_login_at,
-                    s.status AS sub_status, s.current_period_end
-               FROM users u
-               LEFT JOIN subscriptions s ON s.id = (
-                    SELECT id FROM subscriptions WHERE user_id = u.id ORDER BY id DESC LIMIT 1
-               )
-              WHERE u.msisdn_last4 = ?
-              ORDER BY u.id DESC
-              LIMIT ' . (int) $limit,
-            [$last4]
         );
     }
 
     public function recent(int $limit = 50): array
     {
         return Db::all(
-            'SELECT u.id, u.msisdn_last4, u.operator, u.status, u.created_at, u.last_login_at,
-                    s.status AS sub_status, s.current_period_end
-               FROM users u
-               LEFT JOIN subscriptions s ON s.id = (
-                    SELECT id FROM subscriptions WHERE user_id = u.id ORDER BY id DESC LIMIT 1
-               )
-              ORDER BY u.id DESC
-              LIMIT ' . (int) $limit
+            'SELECT ' . self::COLUMNS . ' FROM users ORDER BY id DESC LIMIT ' . (int) $limit
+        );
+    }
+
+    public function searchByEmail(string $needle, int $limit = 50): array
+    {
+        return Db::all(
+            'SELECT ' . self::COLUMNS . " FROM users WHERE email LIKE ? ORDER BY id DESC LIMIT " . (int) $limit,
+            ['%' . $needle . '%']
         );
     }
 
     public function countActive(): int
     {
-        return (int) Db::value(
-            'SELECT COUNT(DISTINCT user_id) FROM subscriptions
-              WHERE status IN ("active","grace") AND current_period_end > NOW()'
-        );
+        return (int) Db::value("SELECT COUNT(*) FROM users WHERE status = 'active'");
     }
 
     public function countNewSince(int $days): int
     {
         return (int) Db::value(
-            'SELECT COUNT(*) FROM users WHERE created_at >= DATE_SUB(NOW(), INTERVAL ? DAY)',
+            'SELECT COUNT(*) FROM users WHERE created_at >= NOW() - INTERVAL ? DAY',
             [$days]
         );
+    }
+
+    /**
+     * Public so callers that need to key on the same identity as a lookup
+     * (e.g. AuthController's login rate-limit bucket) can normalize
+     * identically — otherwise "Test@x.com" and "test@x.com" would land in
+     * different buckets while still resolving to the same row here.
+     */
+    public static function normalizeEmail(string $email): string
+    {
+        return mb_strtolower(trim($email));
     }
 }

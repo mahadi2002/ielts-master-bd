@@ -33,6 +33,20 @@ in production by `bootstrap.php`). TTL 5 minutes, single use, 3 wrong
 attempts kills the row and forces a fresh request, resend gated by a 60s
 cooldown.
 
+## Admin 2FA
+
+`role = 'admin'` accounts still sign in through the identical phone-OTP
+`/subscribe` flow everyone else uses — there is no separate staff login —
+but they also carry a TOTP (RFC 6238, `App\Support\Totp`) second factor on
+top of it, enforced in `AuthController`: once the phone OTP verifies,
+`Session::userId()` stays unset for a role='admin' account until a 6-digit
+authenticator-app code also verifies (first-time visitors enroll a new
+secret at `/admin/totp/enroll`; everyone after that verifies at
+`/admin/totp/verify`). The secret is stored AES-256-GCM encrypted
+(`users.totp_secret_encrypted`, same `Crypto` as the phone number) —
+readable only with `APP_KEY`. Regular users never see any of this; the
+branch only triggers for `role = 'admin'`.
+
 ## Rate limiting
 
 MySQL-backed fixed windows (`rate_limits` table, `App\Core\RateLimit`) — no

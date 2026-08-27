@@ -1,0 +1,15 @@
+-- Subscription/billing removed entirely — this is a free hobby project now,
+-- gated only by having an account (see 008_email_password_auth.sql), not by
+-- payment. The subscriptions, charge_transactions, webhook_events and jobs
+-- tables are removed directly from 001_identity.sql / 004_ops.sql rather
+-- than dropped with an ALTER, the same folding convention used throughout
+-- this migration history — nothing has been deployed yet, so there's no
+-- live schema to migrate away from. Kept as a placeholder purely so the
+-- migration numbering/history stays intact.
+--
+-- Removed:
+--   subscriptions        (001_identity.sql)
+--   charge_transactions  (001_identity.sql)
+--   webhook_events        (004_ops.sql) — no more carrier-billing callbacks
+--   jobs                  (004_ops.sql) — its only job type was applying a
+--                          webhook event; queue_worker.php is deleted too

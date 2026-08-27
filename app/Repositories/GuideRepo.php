@@ -63,7 +63,7 @@ final class GuideRepo
     {
         return Db::insert(
             'INSERT INTO guides (slug, title, category, excerpt, body_md, band_relevance, is_published, published_at, created_at)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW())',
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, now())',
             [
                 $data['slug'], $data['title'], $data['category'], $data['excerpt'], $data['body_md'],
                 $data['band_relevance'] ?? null, !empty($data['is_published']) ? 1 : 0,

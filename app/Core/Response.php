@@ -36,20 +36,9 @@ final class Response
         return new self('', $status, ['Location' => $to]);
     }
 
-    public static function empty(int $status = 204): self
-    {
-        return new self('', $status, []);
-    }
-
     public function withHeader(string $name, string $value): self
     {
         $this->headers[$name] = $value;
-        return $this;
-    }
-
-    public function withStatus(int $status): self
-    {
-        $this->status = $status;
         return $this;
     }
 

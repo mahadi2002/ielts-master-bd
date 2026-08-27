@@ -11,7 +11,7 @@ final class AdminAlertRepo
     {
         $row = Db::first(
             "SELECT id FROM admin_alerts WHERE alert_type = ? AND resolved = 0
-              AND JSON_EXTRACT(context, '$.band') = ? LIMIT 1",
+              AND CAST(context->>'$.band' AS UNSIGNED) = ? LIMIT 1",
             [$type, $band]
         );
         return $row !== null;
@@ -20,7 +20,7 @@ final class AdminAlertRepo
     public function raise(string $type, array $context): void
     {
         Db::exec(
-            'INSERT INTO admin_alerts (alert_type, context, resolved, created_at) VALUES (?, ?, 0, NOW())',
+            'INSERT INTO admin_alerts (alert_type, context, resolved, created_at) VALUES (?, ?, 0, now())',
             [$type, json_encode($context, JSON_UNESCAPED_UNICODE)]
         );
     }

@@ -281,14 +281,21 @@ hr { border: none; border-top: 1px solid var(--color-border); margin: 20px 0; }
 /* ==========================================================================
    Flashcards
    ========================================================================== */
-.flashcard-stage { display: flex; flex-direction: column; align-items: center; gap: 24px; }
+.flashcard-stage { display: flex; flex-direction: column; align-items: center; gap: 24px; overflow-x: hidden; }
 .flashcard-scene { perspective: 1400px; width: min(520px, 100%); height: 320px; margin-inline: auto; }
-.flashcard { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform 500ms cubic-bezier(.4,0,.2,1); cursor: pointer; }
-.flashcard.is-flipped { transform: rotateY(180deg); }
+.flashcard { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform 500ms cubic-bezier(.4,0,.2,1); cursor: pointer; transform: translateX(var(--drag-x, 0px)) rotate(var(--drag-rot, 0deg)); touch-action: pan-y; }
+.flashcard.is-flipped { transform: translateX(var(--drag-x, 0px)) rotate(var(--drag-rot, 0deg)) rotateY(180deg); }
+/* Set on pointerdown/pointermove so the card tracks the finger/cursor with
+   zero lag; removed on pointerup/pointercancel so the snap-back or
+   fling-off reuses the normal 500ms transition above. touch-action: pan-y
+   keeps vertical page scroll working on mobile while reserving horizontal
+   movement for the drag-follow gesture. */
+.flashcard.is-dragging { transition: none; }
 .flashcard__face { position: absolute; inset: 0; backface-visibility: hidden; border-radius: var(--radius-card); border: 1px solid var(--color-border); background: var(--color-surface); box-shadow: var(--shadow-md); padding: 32px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 12px; }
 .flashcard__face--back { transform: rotateY(180deg); background: var(--color-primary-tint); }
 .flashcard__headword { font-family: var(--font-heading); font-size: 2rem; font-weight: 700; color: var(--color-heading); }
 .flashcard__pos { font-size: .8rem; text-transform: uppercase; letter-spacing: .05em; color: var(--color-text-muted); }
+.flashcard__ipa { font-size: .8rem; color: var(--color-text-muted); }
 .flashcard__hint { font-size: .82rem; color: var(--color-text-muted); }
 .flashcard-actions { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
 .flashcard-progress-text { color: var(--color-text-muted); font-size: .9rem; }
@@ -300,6 +307,13 @@ hr { border: none; border-top: 1px solid var(--color-border); margin: 20px 0; }
 .review-card.js-review-item.is-active { display: flex; }
 .rating-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
 .rating-btn { padding: 12px 8px; border-radius: var(--radius-input); border: 1px solid var(--color-border); background: var(--color-surface); color: var(--color-text); font-weight: 700; text-align: center; transition: var(--transition); }
+/* Icon + border-style shape cue on top of color — the four ratings must
+   stay distinguishable for colorblind users, not just by hue. */
+.rating-btn__icon { display: inline-block; margin-inline-end: 4px; font-size: .95em; }
+.rating-btn--again { border-style: solid; }
+.rating-btn--hard { border-style: dashed; }
+.rating-btn--good { border-style: solid; border-width: 2px; }
+.rating-btn--easy { border-style: double; border-width: 4px; }
 .rating-btn:hover { transform: translateY(-2px); box-shadow: var(--shadow-sm); }
 .rating-btn--again { border-color: var(--color-error); color: var(--color-error); }
 .rating-btn--hard { border-color: var(--color-warn); color: var(--color-warn); }

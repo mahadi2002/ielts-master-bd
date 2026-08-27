@@ -12,8 +12,8 @@ use App\Exceptions\HttpException;
 /**
  * Generic IP/user-keyed limiter used as `rl:<bucket>` in the route table.
  *
- * Buckets that also need an msisdn_hash key (otp_request, otp_verify) apply
- * that second key inside OtpService, where the number is actually known.
+ * Buckets that also need an email-keyed second throttle (login_email) apply
+ * that key inside AuthController, where the email is actually known.
  */
 final class RateLimiter implements Middleware
 {

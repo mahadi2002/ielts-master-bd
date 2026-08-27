@@ -7,9 +7,9 @@ namespace App\Core;
  * Rule-based validation with Bangla messages.
  *
  *   $v = Validator::make($request->body, [
- *       'msisdn' => 'required|msisdn',
+ *       'email' => 'required|email',
  *       'title'  => 'required|min:8|max:200',
- *   ], ['msisdn' => 'মোবাইল নম্বর']);
+ *   ], ['email' => 'Email']);
  *
  * Raw $_POST / $_GET is never used without passing through here.
  */
@@ -81,16 +81,10 @@ final class Validator
         $str   = is_scalar($value) ? (string) $value : '';
 
         return match ($rule) {
-            'msisdn' => preg_match('/^01[0-9]{9}$/', $str) === 1
-                ?: $this->fail($field, '১১ সংখ্যার সঠিক মোবাইল নম্বর দিন (01XXXXXXXXX)।'),
-
             'digits' => preg_match('/^[0-9]{' . (int) $arg . '}$/', $str) === 1
                 ?: $this->fail($field, $label . ' ' . bn_num((int) $arg) . ' সংখ্যার হতে হবে।'),
 
             'int' => preg_match('/^-?[0-9]{1,15}$/', $str) === 1
-                ?: $this->fail($field, $label . ' একটি সংখ্যা হতে হবে।'),
-
-            'numeric' => is_numeric($str)
                 ?: $this->fail($field, $label . ' একটি সংখ্যা হতে হবে।'),
 
             'min' => mb_strlen($str, 'UTF-8') >= (int) $arg
@@ -99,38 +93,11 @@ final class Validator
             'max' => mb_strlen($str, 'UTF-8') <= (int) $arg
                 ?: $this->fail($field, $label . ' সর্বোচ্চ ' . bn_num((int) $arg) . ' অক্ষরের হতে পারে।'),
 
-            'between' => $this->between($field, $label, (string) $arg, $str),
-
             'email' => filter_var($str, FILTER_VALIDATE_EMAIL) !== false
                 ?: $this->fail($field, 'সঠিক Email দিন।'),
 
-            'date' => strtotime($str) !== false
-                ?: $this->fail($field, $label . ' একটি সঠিক তারিখ হতে হবে।'),
-
-            'in' => in_array($str, explode(',', (string) $arg), true)
-                ?: $this->fail($field, $label . ' সঠিক নয়।'),
-
-            'slug' => preg_match('/^[a-z0-9\-]{1,140}$/', $str) === 1
-                ?: $this->fail($field, $label . ' সঠিক নয়।'),
-
-            'array' => is_array($value)
-                ?: $this->fail($field, $label . ' সঠিক নয়।'),
-
             default => true,
         };
-    }
-
-    private function between(string $field, string $label, string $arg, string $str): bool
-    {
-        [$min, $max] = array_pad(explode(',', $arg), 2, '0');
-        $n = (float) $str;
-        if ($n < (float) $min || $n > (float) $max) {
-            return $this->fail(
-                $field,
-                $label . ' ' . bn_num($min) . ' থেকে ' . bn_num($max) . '-এর মধ্যে হতে হবে।'
-            );
-        }
-        return true;
     }
 
     private function fail(string $field, string $message): bool

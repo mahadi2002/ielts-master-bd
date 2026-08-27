@@ -1,13 +1,13 @@
 <?php /** @var array $words */ ?>
 <?php $this->layout('layouts/app'); ?>
 <h1 class="section-title">My Collection</h1>
-<p class="section-sub">প্রতিদিনের লক্ষ্য পূরণ করে যেসব Exclusive শব্দ আনলক করেছেন।</p>
+<p class="section-sub">প্রতিদিনের লক্ষ্য পূরণ করে যেসব Bonus শব্দ আনলক করেছেন।</p>
 
 <?php if (empty($words)): ?>
   <div class="empty-state">
     <div class="empty-state__icon">🏆</div>
-    <p>এখনো কোনো Exclusive শব্দ আনলক হয়নি। আজকের লক্ষ্য পূরণ করে প্রথমটি আনলক করুন।</p>
-    <a href="/app/learn" class="btn btn--primary">Learning শুরু করুন</a>
+    <p>এখনো কোনো Bonus শব্দ আনলক হয়নি। আজকের লক্ষ্য পূরণ করে প্রথমটি আনলক করুন।</p>
+    <a href="/app/session" class="btn btn--primary">Learning শুরু করুন</a>
   </div>
 <?php else: ?>
   <div class="grid grid--3 mt-24">

@@ -1,7 +1,6 @@
 <?php
 /**
  * @var array $guide
- * @var bool  $isSubscribed
  */
 use App\Core\View;
 $this->layout('layouts/public');

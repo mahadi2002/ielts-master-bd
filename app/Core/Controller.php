@@ -18,17 +18,6 @@ abstract class Controller
         return Response::redirect($to, $status);
     }
 
-    protected function back(Request $request, string $fallback = '/'): Response
-    {
-        $ref  = (string) $request->header('referer', '');
-        $host = parse_url((string) config('app.url'), PHP_URL_HOST);
-
-        if ($ref !== '' && parse_url($ref, PHP_URL_HOST) === $host) {
-            return Response::redirect($ref);
-        }
-        return Response::redirect($fallback);
-    }
-
     protected function json(array $data, int $status = 200): Response
     {
         return Response::json($data, $status);
@@ -45,14 +34,9 @@ abstract class Controller
         return Session::userId();
     }
 
-    /**
-     * True when the viewer may see paid content right now.
-     * Always re-read from the DB — never from a session flag. Caching this
-     * would mean a lapsed subscription stays "active" until next login.
-     */
-    protected function isSubscribed(): bool
+    /** Whether the viewer currently has a session — the only "access level" left now that billing is gone. */
+    protected function isLoggedIn(): bool
     {
-        $userId = Session::userId();
-        return $userId !== null && \App\Services\SubscriptionService::hasAccess($userId);
+        return Session::userId() !== null;
     }
 }

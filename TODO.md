@@ -1,20 +1,24 @@
 # TODO
 
 ## Content
-- 43 words seeded (31 free-tier + 12 exclusive-reward), across bands 6-9.
-  That's a development-scale starter set, not a launch-ready catalog —
-  wants to be a few hundred words minimum, sourced from a properly licensed
-  list rather than more author-written entries.
-- 6 guides, one per category (writing_task1, writing_task2, speaking,
-  listening, reading, vocabulary). Each category needs several more before
-  the guide library reads as a real library instead of a sampler.
+- 213 words seeded (166 free-tier + 47 exclusive-reward), across bands 6-9.
+  That's past a bare dev placeholder, but still not a launch-ready
+  catalog — wants to be sourced from a properly licensed list rather than
+  more author-written entries.
+- 7 guides across the 6 categories (writing_task1, writing_task2, speaking,
+  listening, reading, vocabulary) — writing_task2 has 2, the rest have 1
+  each. Each category needs several more before the guide library reads as
+  a real library instead of a sampler.
 - Someone who actually speaks Bangla natively needs to read through all the
   word/guide copy before this goes live. I wrote it, it should be fine, but
   "should be fine" isn't good enough for something people are paying for.
 - Quiz coverage is one MCQ + one fill-in-the-blank per word, generated
-  mechanically from the synonym list and example sentence. Fine as a
-  starting point; hand-written distractors would make the MCQs harder to
-  guess without knowing the word.
+  mechanically from the synonym list and example sentence. The MCQ's 3
+  distractors are now drawn from other same-band words' synonyms (see
+  `database/seeds/content.php`'s `pickMcqDistractors()`) instead of 3 static
+  filler strings shared by every word — still algorithmically generated,
+  not hand-written, so a genuinely hand-tuned distractor set is still a
+  step up if someone wants to invest the time.
 
 ## Billing
 - `SdpGateway` is stubbed — every method throws, on purpose, because
@@ -51,9 +55,6 @@
   ship the ngram parser, so it silently falls back to a `LIKE` prefix
   match. Fine at this catalog size; would want real fulltext if the word
   list grows into the thousands.
-- Admin 2FA — there's no second factor beyond the OTP itself right now;
-  worth adding a TOTP step specifically for `role = 'admin'` accounts given
-  what they can touch, on top of the phone-OTP everyone already gets.
 - SMS review reminders — needs its own SDP SMS quota and costs money
   per message; punting until the daily-charge margin can absorb it.
 - The band-weighted exclusive-word selection (`ExclusiveWordService`)

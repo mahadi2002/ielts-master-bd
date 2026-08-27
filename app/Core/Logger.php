@@ -8,11 +8,9 @@ use Throwable;
 /**
  * Daily rotating file logger.
  *
- * NEVER log: a full MSISDN, an OTP code, a session id, or APP_KEY — a log
- * file is the easiest place for a secret to leak, and the least likely
- * place anyone thinks to check for one. Log msisdn_last4 and a short
- * msisdn_hash prefix instead, enough to correlate entries without exposing
- * anything.
+ * NEVER log: a plaintext password, a TOTP secret, a session id, or
+ * APP_KEY/HASH_PEPPER — a log file is the easiest place for a secret to
+ * leak, and the least likely place anyone thinks to check for one.
  */
 final class Logger
 {
@@ -46,12 +44,6 @@ final class Logger
         ]);
     }
 
-    /** MockGateway writes generated OTPs here in dev only. */
-    public static function channel(string $channel, string $message): void
-    {
-        self::append($channel, date('c') . ' ' . $message . PHP_EOL);
-    }
-
     private static function write(string $level, string $message, array $context): void
     {
         $min = self::LEVELS[(string) config('app.log_level', 'info')] ?? 20;
@@ -74,7 +66,7 @@ final class Logger
     /** Belt-and-braces redaction in case a caller passes something sensitive. */
     private static function scrub(array $context): array
     {
-        $blocked = ['msisdn', 'phone', 'otp', 'code', 'password', 'app_key', 'secret', 'token', 'payload'];
+        $blocked = ['password', 'app_key', 'hash_pepper', 'secret', 'totp_secret', 'token', 'code'];
 
         foreach ($context as $key => $value) {
             if (in_array(strtolower((string) $key), $blocked, true)) {

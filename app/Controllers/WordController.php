@@ -7,9 +7,7 @@ use App\Core\Controller;
 use App\Core\Request;
 use App\Core\Response;
 use App\Repositories\CollectionRepo;
-use App\Repositories\DailyProgressRepo;
 use App\Repositories\ProgressRepo;
-use App\Repositories\UserRepo;
 use App\Repositories\WordRepo;
 use App\Services\GoalService;
 
@@ -18,48 +16,14 @@ final class WordController extends Controller
     public function __construct(
         private WordRepo $words = new WordRepo(),
         private ProgressRepo $progress = new ProgressRepo(),
-        private DailyProgressRepo $dailyProgress = new DailyProgressRepo(),
-        private UserRepo $users = new UserRepo(),
         private CollectionRepo $collection = new CollectionRepo(),
     ) {
     }
 
-    /** The daily learning session — a flashcard stack sized to today's remaining goal. */
-    public function learn(Request $request): Response
-    {
-        $userId = (int) $this->currentUserId();
-        $user   = $this->users->find($userId);
-        $target = (int) ($user['daily_goal_count'] ?? 5);
-
-        $todayProgress = $this->dailyProgress->today($userId, $target);
-
-        if ((bool) $todayProgress['goal_completed']) {
-            return $this->view('app/learn', [
-                'title'     => 'Learn',
-                'progress'  => $todayProgress,
-                'words'     => [],
-                'completed' => true,
-            ]);
-        }
-
-        $remaining = max(1, (int) $todayProgress['goal_target'] - (int) $todayProgress['goal_achieved']);
-        $words     = $this->words->nextForLearning($userId, $user['target_band'] !== null ? (float) $user['target_band'] : null, $remaining);
-
-        foreach ($words as &$word) {
-            if ($word['synonyms']) {
-                $word['synonyms'] = json_decode((string) $word['synonyms'], true);
-            }
-        }
-        unset($word);
-
-        return $this->view('app/learn', [
-            'title'     => 'Learn',
-            'progress'  => $todayProgress,
-            'words'     => $words,
-            'completed' => false,
-        ]);
-    }
-
+    /**
+     * Marks one word learned, whether it arrived via the standalone learn
+     * flow or (now) as a "new" card inside the blended /app/session queue.
+     */
     public function markLearned(Request $request): Response
     {
         $userId = (int) $this->currentUserId();

@@ -1,22 +1,16 @@
 <?php
 /**
  * Gated app shell: left sidebar >=900px, bottom tab bar below.
- * Most of this audience is on a phone — this is a ৳2.78/day product.
+ * Most of this audience is on a phone.
  *
  * @var string $content
  */
-use App\Core\Session;
 use App\Core\View;
-use App\Services\SubscriptionService;
-
-$userId      = Session::userId();
-$graceNotice = $userId === null ? null : SubscriptionService::graceNotice($userId);
 
 $sideLinks = [
     'শেখা' => [
         ['/app',          'ড্যাশবোর্ড',   'M3 11l9-8 9 8v9a2 2 0 0 1-2 2h-4v-6H9v6H5a2 2 0 0 1-2-2z'],
-        ['/app/learn',    'Learn',        'M4 19.5A2.5 2.5 0 0 1 6.5 17H20 M4 4.5A2.5 2.5 0 0 1 6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15Z'],
-        ['/app/review',   'Review',       'M4 4v6h6M20 20v-6h-6M4.5 15a8 8 0 0 0 14.9 2M19.5 9a8 8 0 0 0-14.9-2'],
+        ['/app/session',  'Session',      'M4 19.5A2.5 2.5 0 0 1 6.5 17H20 M4 4.5A2.5 2.5 0 0 1 6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15Z'],
         ['/app/quiz',     'Quiz',         'M9 11l3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11'],
     ],
     'জ্ঞানভাণ্ডার' => [
@@ -29,11 +23,10 @@ $sideLinks = [
 ];
 
 $tabs = [
-    ['/app',        'হোম',    'M3 11l9-8 9 8v9a2 2 0 0 1-2 2h-4v-6H9v6H5a2 2 0 0 1-2-2z'],
-    ['/app/learn',  'Learn',  'M4 19.5A2.5 2.5 0 0 1 6.5 17H20 M4 4.5A2.5 2.5 0 0 1 6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15Z'],
-    ['/app/review', 'Review', 'M4 4v6h6M20 20v-6h-6M4.5 15a8 8 0 0 0 14.9 2M19.5 9a8 8 0 0 0-14.9-2'],
-    ['/app/quiz',   'Quiz',   'M9 11l3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11'],
-    ['/app/qa',     'প্রশ্ন', 'M4 5h16v13H8l-4 3z'],
+    ['/app',         'হোম',     'M3 11l9-8 9 8v9a2 2 0 0 1-2 2h-4v-6H9v6H5a2 2 0 0 1-2-2z'],
+    ['/app/session', 'Session', 'M4 19.5A2.5 2.5 0 0 1 6.5 17H20 M4 4.5A2.5 2.5 0 0 1 6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15Z'],
+    ['/app/quiz',    'Quiz',    'M9 11l3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11'],
+    ['/app/qa',      'প্রশ্ন',  'M4 5h16v13H8l-4 3z'],
 ];
 
 $isCurrent = static function (string $href) use ($currentPath): bool {
@@ -90,13 +83,6 @@ $isCurrent = static function (string $href) use ($currentPath): bool {
     </aside>
 
     <main class="app-main" id="main">
-      <?php if ($graceNotice !== null): ?>
-        <div class="notice notice--warn" role="alert">
-          <span class="notice__icon" aria-hidden="true">⚠</span>
-          <span><?= e($graceNotice) ?></span>
-        </div>
-      <?php endif; ?>
-
       <?= View::partial('partials/flash', ['notice' => $notice ?? null]) ?>
       <?= $content ?>
     </main>
@@ -123,9 +109,9 @@ $isCurrent = static function (string $href) use ($currentPath): bool {
   </div>
 </div>
 
-<script src="<?= e(asset('js/app.js')) ?>" defer></script>
+<script src="<?= e(asset('dist/app.js')) ?>" defer></script>
 <?php foreach (($scripts ?? []) as $script): ?>
-  <script src="<?= e(asset('js/' . $script)) ?>" defer></script>
+  <script src="<?= e(asset('dist/' . $script)) ?>" defer></script>
 <?php endforeach; ?>
 </body>
 </html>

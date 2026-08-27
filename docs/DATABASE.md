@@ -13,7 +13,9 @@ plain numbered `.sql` files in `database/migrations/`, applied in order by
   rendered in a template. `role` is `'user'` or `'admin'` — there is no
   separate staff table; an admin is a subscriber whose account has this
   flag set, and signs in through the identical `/subscribe` OTP flow.
-  Everyone gets in the same way.
+  Everyone gets in the same way. `totp_secret_encrypted` /
+  `totp_enrolled_at` are only ever populated for `role = 'admin'` rows — the
+  TOTP second factor layered on top of that same OTP flow, see SECURITY.md.
 - **subscriptions** — one row per subscription attempt, never deleted or
   reused across a cancel-and-return cycle. `status` is the state machine:
   `pending → active ⇄ grace → expired`, or `→ unsubscribed` from anywhere.

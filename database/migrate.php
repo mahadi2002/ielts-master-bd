@@ -29,61 +29,59 @@ $status = in_array('--status', $args, true);
 $fresh  = in_array('--fresh', $args, true);
 
 $cfg = config('database');
-$dsn = sprintf('mysql:host=%s;port=%d;charset=%s', $cfg['host'], $cfg['port'], $cfg['charset']);
+$dbName = (string) $cfg['name'];
 
-$pdo = new PDO($dsn, (string) $cfg['migrate_user'], (string) $cfg['migrate_pass'], [
+// MySQL has no maintenance-DB indirection like Postgres — connect to the
+// server (no dbname) with the migrate user and CREATE/DROP the target
+// directly.
+$adminDsn = sprintf('mysql:host=%s;port=%d;charset=utf8mb4', $cfg['host'], $cfg['port']);
+$adminPdo = new PDO($adminDsn, (string) $cfg['migrate_user'], (string) $cfg['migrate_pass'], [
     PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
     PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
     PDO::ATTR_EMULATE_PREPARES   => false,
 ]);
 
-$dbName = (string) $cfg['name'];
+$quotedDbName = '`' . str_replace('`', '``', $dbName) . '`';
 
 if ($fresh) {
     if (config('app.env') === 'production') {
         fwrite(STDERR, "--fresh is refused when APP_ENV=production.\n");
         exit(1);
     }
-    out("Dropping database `$dbName` …");
-    $pdo->exec("DROP DATABASE IF EXISTS `$dbName`");
+    out("Dropping database \"$dbName\" …");
+    $adminPdo->exec("DROP DATABASE IF EXISTS {$quotedDbName}");
 }
 
-$pdo->exec("CREATE DATABASE IF NOT EXISTS `$dbName` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
-$pdo->exec("USE `$dbName`");
+$adminPdo->exec("CREATE DATABASE IF NOT EXISTS {$quotedDbName} CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
+
+$dsn = sprintf('mysql:host=%s;port=%d;dbname=%s;charset=utf8mb4', $cfg['host'], $cfg['port'], $dbName);
+$pdo = new PDO($dsn, (string) $cfg['migrate_user'], (string) $cfg['migrate_pass'], [
+    PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
+    PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+    PDO::ATTR_EMULATE_PREPARES   => false,
+]);
 $pdo->exec("SET time_zone = '+06:00'");
-
-// Self-healing runtime user: local MySQL/MariaDB installs (this one included)
-// can lose manually-created users on an unclean shutdown / crash recovery —
-// the schema survives, the user grant doesn't. Recreating it here, every
-// run, means a wiped grant is fixed by the next `migrate.php` instead of a
-// confusing "Access denied" the next time a page loads. Only runs when the
-// migrate connection is actually privileged enough to create users; skipped
-// (with a warning, not a failure) otherwise.
-$appUser = (string) $cfg['user'];
-$appPass = (string) $cfg['pass'];
-if ($appUser !== '' && $appUser !== (string) $cfg['migrate_user']) {
-    try {
-        $pdo->exec("CREATE USER IF NOT EXISTS " . $pdo->quote($appUser) . "@'localhost' IDENTIFIED BY " . $pdo->quote($appPass));
-        $pdo->exec("ALTER USER " . $pdo->quote($appUser) . "@'localhost' IDENTIFIED BY " . $pdo->quote($appPass));
-        $pdo->exec("GRANT SELECT, INSERT, UPDATE, DELETE ON `$dbName`.* TO " . $pdo->quote($appUser) . "@'localhost'");
-        $pdo->exec('FLUSH PRIVILEGES');
-        out("Runtime user `$appUser`\@localhost ensured on `$dbName`.");
-    } catch (PDOException $e) {
-        out("! Could not ensure runtime user `$appUser` (migrate user lacks GRANT rights?): " . $e->getMessage());
-    }
-}
 
 Db::setPdo($pdo);
 
-// The ledger table bootstraps itself — it is not a migration file.
+// Unlike Postgres, MySQL doesn't revoke a user's privileges when the
+// database they were granted on gets dropped — but re-granting on every run
+// is cheap and keeps this in sync if the app user's name/host ever changes,
+// rather than relying on a one-time manual step that can silently go stale.
+$appUser = (string) $cfg['user'];
+$pdo->exec(sprintf(
+    "GRANT SELECT, INSERT, UPDATE, DELETE ON %s.* TO %s@'127.0.0.1'",
+    $quotedDbName,
+    $adminPdo->quote($appUser)
+));
+
 $pdo->exec(
     'CREATE TABLE IF NOT EXISTS migrations (
-        id         INT UNSIGNED NOT NULL AUTO_INCREMENT,
+        id         INT AUTO_INCREMENT PRIMARY KEY,
         filename   VARCHAR(160) NOT NULL,
         applied_at TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
-        PRIMARY KEY (id),
-        UNIQUE KEY uq_mig (filename)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci'
+        CONSTRAINT uq_mig UNIQUE (filename)
+    )'
 );
 
 $applied = array_column($pdo->query('SELECT filename FROM migrations')->fetchAll(), 'filename');
@@ -92,7 +90,7 @@ $files = glob(APP_ROOT . '/database/migrations/*.sql') ?: [];
 sort($files, SORT_STRING);
 
 if ($status) {
-    out("Migrations for `$dbName`:");
+    out("Migrations for \"$dbName\":");
     foreach ($files as $file) {
         $name = basename($file);
         out(sprintf('  [%s] %s', in_array($name, $applied, true) ? 'x' : ' ', $name));
@@ -111,15 +109,7 @@ foreach ($files as $file) {
 
     try {
         foreach (splitStatements((string) file_get_contents($file)) as $sql) {
-            try {
-                $pdo->exec($sql);
-            } catch (PDOException $e) {
-                if (isIgnorableIndexError($e)) {
-                    out('   ! FULLTEXT skipped (' . trim($e->getMessage()) . ') — DictionaryService will use its LIKE fallback.');
-                    continue;
-                }
-                throw $e;
-            }
+            $pdo->exec($sql);
         }
 
         $stmt = $pdo->prepare('INSERT INTO migrations (filename) VALUES (?)');
@@ -165,8 +155,7 @@ function out(string $line): void
 
 /**
  * Split a .sql file into statements on semicolons that are not inside a
- * string literal or a comment. Good enough for our own schema files, and
- * far safer than exploding on ';'.
+ * string literal or a comment.
  *
  * @return string[]
  */
@@ -177,7 +166,6 @@ function splitStatements(string $sql): array
     $len        = strlen($sql);
     $inSingle   = false;
     $inDouble   = false;
-    $inBacktick = false;
     $inComment  = false;
     $inBlock    = false;
 
@@ -201,8 +189,8 @@ function splitStatements(string $sql): array
             continue;
         }
 
-        if (!$inSingle && !$inDouble && !$inBacktick) {
-            if (($ch === '-' && $next === '-') || $ch === '#') {
+        if (!$inSingle && !$inDouble) {
+            if ($ch === '-' && $next === '-') {
                 $inComment = true;
                 continue;
             }
@@ -213,15 +201,13 @@ function splitStatements(string $sql): array
             }
         }
 
-        if ($ch === "'" && !$inDouble && !$inBacktick && ($sql[$i - 1] ?? '') !== '\\') {
+        if ($ch === "'" && !$inDouble && ($sql[$i - 1] ?? '') !== '\\') {
             $inSingle = !$inSingle;
-        } elseif ($ch === '"' && !$inSingle && !$inBacktick && ($sql[$i - 1] ?? '') !== '\\') {
+        } elseif ($ch === '"' && !$inSingle && ($sql[$i - 1] ?? '') !== '\\') {
             $inDouble = !$inDouble;
-        } elseif ($ch === '`' && !$inSingle && !$inDouble) {
-            $inBacktick = !$inBacktick;
         }
 
-        if ($ch === ';' && !$inSingle && !$inDouble && !$inBacktick) {
+        if ($ch === ';' && !$inSingle && !$inDouble) {
             $trimmed = trim($buffer);
             if ($trimmed !== '') {
                 $statements[] = $trimmed;
@@ -239,12 +225,4 @@ function splitStatements(string $sql): array
     }
 
     return $statements;
-}
-
-function isIgnorableIndexError(PDOException $e): bool
-{
-    $msg = strtolower($e->getMessage());
-    return str_contains($msg, 'ngram')
-        || str_contains($msg, 'parser')
-        || str_contains($msg, 'duplicate key name');
 }

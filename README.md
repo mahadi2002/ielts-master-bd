@@ -54,6 +54,11 @@ Full walkthrough, including the mock OTP flow and demo accounts, is in
 
 Tracked plainly rather than glossed over — see the end of
 [`docs/FEATURES.md`](docs/FEATURES.md#known-open-items): the real SDP API
-contract hasn't arrived yet, the seed word list is a small dev placeholder,
-and the operator prefix map is worth a final check against BTRC before
+contract hasn't arrived yet, the seed word list (213 words) is still
+author-written rather than a licensed catalog, and the operator prefix map
+is worth a final check against BTRC before
 launch.
+
+## License
+
+MIT — see [LICENSE](LICENSE).

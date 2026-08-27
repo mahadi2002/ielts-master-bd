@@ -9,7 +9,7 @@ $this->layout('layouts/public', ['title' => 'Dictionary Search']);
 <section class="section">
   <div class="wrap">
     <h1 class="section-title">IELTS Dictionary Search</h1>
-    <p class="section-sub">Free — দিনে সীমিত সংখ্যক লুকআপ। পূর্ণ Access পেতে Subscribe করুন।</p>
+    <p class="section-sub">Free — দিনে সীমিত সংখ্যক লুকআপ। পূর্ণ Access পেতে একটি Free Account তৈরি করুন।</p>
 
     <form action="/dictionary" method="get" class="search-bar mt-20">
       <input class="input" type="text" name="q" placeholder="একটি Word লিখুন..." value="<?= e($query) ?>" autofocus>

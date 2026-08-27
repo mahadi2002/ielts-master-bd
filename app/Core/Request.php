@@ -142,9 +142,4 @@ final class Request
     {
         return Crypto::blindIndex('ua:' . $this->userAgent());
     }
-
-    public function wantsJson(): bool
-    {
-        return str_contains((string) $this->header('accept', ''), 'application/json');
-    }
 }

@@ -14,13 +14,20 @@ final class RateLimit
      * Several buckets have two windows; both are checked.
      */
     public const BUCKETS = [
-        'otp_request' => [['limit' => 3,  'window' => 3600,  'block' => 3600],
-                          ['limit' => 8,  'window' => 86400, 'block' => 86400]],
-        'otp_verify'  => [['limit' => 5,  'window' => 900,   'block' => 86400]],
-        'otp_resend'  => [['limit' => 3,  'window' => 3600,  'block' => 3600]],
+        // IP-keyed (route middleware). Credential stuffing also gets an
+        // email-keyed second throttle applied inside AuthController itself
+        // (bucket 'login_email') — same two-key pattern the old OTP flow used.
+        'login'          => [['limit' => 10, 'window' => 900,   'block' => 900]],
+        'login_email'    => [['limit' => 5,  'window' => 900,   'block' => 1800]],
+        'register'       => [['limit' => 5,  'window' => 3600,  'block' => 3600]],
+        'password_reset' => [['limit' => 3,  'window' => 3600,  'block' => 3600]],
+        // Admin TOTP: brute-forcing a 6-digit code across the ~3 valid 30s
+        // windows is otherwise cheap, so this throttles harder than a normal
+        // login attempt despite the smaller admin user base.
+        'admin_totp'  => [['limit' => 5,  'window' => 900,   'block' => 3600]],
         'qa_post'     => [['limit' => 5,  'window' => 86400, 'block' => 86400]],
         // Free-tier dictionary lookups: 10/day per IP, matches the product's
-        // published free-tier cap — not a bot-abuse throttle, a pricing wall.
+        // published free-tier cap.
         'dict_search' => [['limit' => 10, 'window' => 86400, 'block' => 86400]],
         'contact'     => [['limit' => 3,  'window' => 3600,  'block' => 3600]],
     ];
@@ -46,57 +53,12 @@ final class RateLimit
         return $retry;
     }
 
-    /** Check without consuming a hit. */
-    public static function tooMany(string $bucket, string $key): ?int
-    {
-        $windows = self::BUCKETS[$bucket] ?? [];
-        $retry   = null;
-
-        foreach ($windows as $i => $w) {
-            $name = $bucket . ':' . $i . ':' . substr($key, 0, 100);
-            $row  = Db::first('SELECT hits, window_start, blocked_until FROM rate_limits WHERE bucket = ?', [$name]);
-            if ($row === null) {
-                continue;
-            }
-            if ($row['blocked_until'] !== null && strtotime((string) $row['blocked_until']) > time()) {
-                $retry = max($retry ?? 0, strtotime((string) $row['blocked_until']) - time());
-                continue;
-            }
-            $elapsed = time() - strtotime((string) $row['window_start']);
-            if ($elapsed < (int) $w['window'] && (int) $row['hits'] >= (int) $w['limit']) {
-                $retry = max($retry ?? 0, (int) $w['window'] - $elapsed);
-            }
-        }
-
-        return $retry;
-    }
-
     public static function reset(string $bucket, string $key): void
     {
         Db::exec(
             'DELETE FROM rate_limits WHERE bucket LIKE ?',
             [$bucket . ':%:' . substr($key, 0, 100)]
         );
-    }
-
-    /** Hits consumed so far in the current window of a bucket's first window. */
-    public static function remaining(string $bucket, string $key): int
-    {
-        $windows = self::BUCKETS[$bucket] ?? [];
-        if ($windows === []) {
-            return 0;
-        }
-        $w    = $windows[0];
-        $name = $bucket . ':0:' . substr($key, 0, 100);
-        $row  = Db::first('SELECT hits, window_start FROM rate_limits WHERE bucket = ?', [$name]);
-
-        if ($row === null) {
-            return (int) $w['limit'];
-        }
-        if (time() - strtotime((string) $row['window_start']) >= (int) $w['window']) {
-            return (int) $w['limit'];
-        }
-        return max(0, (int) $w['limit'] - (int) $row['hits']);
     }
 
     private static function hitWindow(string $name, int $limit, int $window, int $block): ?int
@@ -133,7 +95,7 @@ final class RateLimit
 
         if ($hits > $limit) {
             Db::exec(
-                'UPDATE rate_limits SET hits = ?, blocked_until = DATE_ADD(NOW(), INTERVAL ? SECOND) WHERE bucket = ?',
+                'UPDATE rate_limits SET hits = ?, blocked_until = NOW() + INTERVAL ? SECOND WHERE bucket = ?',
                 [$hits, $block, $name]
             );
             return $block;

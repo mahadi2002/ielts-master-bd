@@ -35,19 +35,19 @@ final class ContactRepo
 
     public function markRead(int $id): void
     {
-        Db::exec('UPDATE contact_messages SET status = "read" WHERE id = ? AND status = "new"', [$id]);
+        Db::exec("UPDATE contact_messages SET status = 'read' WHERE id = ? AND status = 'new'", [$id]);
     }
 
     public function resolve(int $id, int $adminId): void
     {
         Db::exec(
-            'UPDATE contact_messages SET status = "resolved", resolved_by = ?, resolved_at = NOW() WHERE id = ?',
+            "UPDATE contact_messages SET status = 'resolved', resolved_by = ?, resolved_at = now() WHERE id = ?",
             [$adminId, $id]
         );
     }
 
     public function newCount(): int
     {
-        return (int) Db::value('SELECT COUNT(*) FROM contact_messages WHERE status = "new"');
+        return (int) Db::value("SELECT COUNT(*) FROM contact_messages WHERE status = 'new'");
     }
 }

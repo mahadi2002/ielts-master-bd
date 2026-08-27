@@ -10,7 +10,7 @@ final class QuizAttemptRepo
     public function record(int $userId, int $quizId, bool $isCorrect): void
     {
         Db::exec(
-            'INSERT INTO quiz_attempts (user_id, quiz_id, is_correct, attempted_at) VALUES (?, ?, ?, NOW())',
+            'INSERT INTO quiz_attempts (user_id, quiz_id, is_correct, attempted_at) VALUES (?, ?, ?, now())',
             [$userId, $quizId, $isCorrect ? 1 : 0]
         );
     }

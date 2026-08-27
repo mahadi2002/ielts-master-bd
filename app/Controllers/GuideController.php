@@ -35,9 +35,9 @@ final class GuideController extends Controller
         }
 
         return $this->view('guides/show', [
-            'title'         => $guide['title'],
-            'guide'         => $guide,
-            'isSubscribed'  => $this->isSubscribed(),
+            'title'      => $guide['title'],
+            'guide'      => $guide,
+            'isLoggedIn' => $this->isLoggedIn(),
         ]);
     }
 

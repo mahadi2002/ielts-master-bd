@@ -10,7 +10,7 @@ $this->layout('layouts/admin', ['title' => 'Q&A']);
     <?php foreach ($open as $q): ?>
       <tr>
         <td><a href="/admin/qa/<?= (int) $q['id'] ?>" class="link-primary"><?= e($q['title']) ?></a></td>
-        <td class="lang-en">****<?= e($q['msisdn_last4']) ?></td>
+        <td class="lang-en"><?= e($q['email']) ?></td>
         <td><?= bn_date($q['created_at']) ?></td>
       </tr>
     <?php endforeach; ?>

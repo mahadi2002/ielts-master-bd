@@ -5,3 +5,8 @@ storage/cache/*
 !storage/cache/.gitkeep
 .DS_Store
 Thumbs.db
+
+# Vite build tooling — reproducible via `npm install`. public/assets/dist/
+# (the actual build OUTPUT) is intentionally NOT ignored: it's committed so
+# a plain deploy never needs npm install (see package.json).
+node_modules/

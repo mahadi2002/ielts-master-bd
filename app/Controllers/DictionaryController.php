@@ -6,21 +6,14 @@ namespace App\Controllers;
 use App\Core\Controller;
 use App\Core\Request;
 use App\Core\Response;
-use App\Services\DictionaryService;
+use App\Repositories\WordRepo;
 
 final class DictionaryController extends Controller
 {
-    private DictionaryService $service;
-
-    public function __construct()
-    {
-        $this->service = new DictionaryService();
-    }
-
     public function index(Request $request): Response
     {
-        $query   = $request->str('q');
-        $results = $this->service->search($query);
+        $query   = trim($request->str('q'));
+        $results = $query === '' ? [] : (new WordRepo())->search($query);
 
         return $this->view('dictionary/index', [
             'title'   => 'Dictionary Search',
@@ -31,7 +24,7 @@ final class DictionaryController extends Controller
 
     public function show(Request $request, string $slug): Response
     {
-        $word = $this->service->show($slug);
+        $word = (new WordRepo())->findPublicBySlug($slug);
 
         if ($word === null) {
             $this->notFound();

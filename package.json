@@ -1,0 +1,14 @@
+{
+  "name": "ielts-master-bd-assets",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Minimal Vite build step for IELTS Master BD's hand-rolled CSS/JS — no framework, no bundling of app logic beyond minification. Source files (public/assets/css/app.css, public/assets/js/*.js) are hand-edited directly; this produces the public/assets/dist/ output that the views actually reference (via asset('dist/...')), so the built output is committed rather than generated at deploy time.",
+  "scripts": {
+    "build": "vite build",
+    "watch": "vite build --watch"
+  },
+  "devDependencies": {
+    "vite": "^6.3.5"
+  }
+}

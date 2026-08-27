@@ -1,0 +1,14 @@
+-- Auth rebuilt as email + password (replacing phone + carrier OTP). The new
+-- users.email/password_hash columns and the new password_resets table are
+-- folded directly into 001_identity.sql's base CREATE TABLE, the same way
+-- 007_admin_totp.sql folded the TOTP columns in — nothing has been deployed
+-- yet, so there's no live schema to ALTER against. Kept as a placeholder
+-- purely so the migration numbering/history stays intact.
+--
+-- What actually changed in 001_identity.sql:
+--   users:  msisdn_hash / msisdn_enc / msisdn_last4 / operator  → removed
+--           email (UNIQUE), password_hash                       → added
+--           status no longer has a 'pending' value — there is no
+--           subscription-activation step left to be pending on.
+--   otp_requests table                                           → removed
+--   password_resets table                                        → added

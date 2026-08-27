@@ -1,0 +1,5 @@
+-- Admin TOTP 2FA columns (totp_secret_encrypted, totp_enrolled_at) folded
+-- directly into 001_identity.sql's base CREATE TABLE users, the same way
+-- 006_amount_to_paisa.sql folded the paisa-amount change into 001 — nothing
+-- has been deployed yet, so there's no live schema to ALTER against. Kept
+-- as a placeholder purely so the migration numbering/history stays intact.

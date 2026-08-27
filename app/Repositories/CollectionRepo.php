@@ -10,7 +10,10 @@ final class CollectionRepo
 {
     public function add(int $userId, int $wordId): void
     {
-        Db::exec('INSERT IGNORE INTO user_collection (user_id, word_id, unlocked_at) VALUES (?, ?, NOW())', [$userId, $wordId]);
+        Db::exec(
+            'INSERT IGNORE INTO user_collection (user_id, word_id, unlocked_at) VALUES (?, ?, NOW())',
+            [$userId, $wordId]
+        );
     }
 
     public function forUser(int $userId): array

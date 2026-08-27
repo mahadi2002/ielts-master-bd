@@ -26,8 +26,8 @@ final class ProgressRepo
         }
 
         Db::insert(
-            'INSERT INTO user_word_progress (user_id, word_id, status, next_review_date, last_reviewed_at)
-             VALUES (?, ?, "learning", DATE_ADD(CURDATE(), INTERVAL 1 DAY), NOW())',
+            "INSERT INTO user_word_progress (user_id, word_id, status, next_review_date, last_reviewed_at)
+             VALUES (?, ?, 'learning', CURRENT_DATE + INTERVAL 1 DAY, NOW())",
             [$userId, $wordId]
         );
 
@@ -51,10 +51,10 @@ final class ProgressRepo
     public function dueForReview(int $userId, int $limit = 20): array
     {
         return Db::all(
-            'SELECT p.*, w.headword, w.definition_en, w.definition_bn, w.example_sentence, w.ipa
+            "SELECT p.*, w.headword, w.definition_en, w.definition_bn, w.example_sentence, w.ipa
                FROM user_word_progress p JOIN words w ON w.id = p.word_id
-              WHERE p.user_id = ? AND p.next_review_date <= CURDATE() AND p.status != "mastered"
-              ORDER BY p.next_review_date ASC LIMIT ' . (int) $limit,
+              WHERE p.user_id = ? AND p.next_review_date <= CURRENT_DATE AND p.status != 'mastered'
+              ORDER BY p.next_review_date ASC LIMIT " . (int) $limit,
             [$userId]
         );
     }
@@ -63,8 +63,8 @@ final class ProgressRepo
     public function dueCount(int $userId): int
     {
         return (int) Db::value(
-            'SELECT COUNT(*) FROM user_word_progress
-              WHERE user_id = ? AND next_review_date <= CURDATE() AND status != "mastered"',
+            "SELECT COUNT(*) FROM user_word_progress
+              WHERE user_id = ? AND next_review_date <= CURRENT_DATE AND status != 'mastered'",
             [$userId]
         );
     }
@@ -124,7 +124,7 @@ final class ProgressRepo
     {
         return Db::all(
             'SELECT DATE(last_reviewed_at) AS d, COUNT(*) AS c FROM user_word_progress
-              WHERE user_id = ? AND last_reviewed_at >= (CURDATE() - INTERVAL ? DAY)
+              WHERE user_id = ? AND last_reviewed_at >= (CURRENT_DATE - INTERVAL ? DAY)
               GROUP BY DATE(last_reviewed_at) ORDER BY d ASC',
             [$userId, $days]
         );

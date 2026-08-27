@@ -33,23 +33,11 @@ final class WordRepo
     public function search(string $query, int $limit = 20): array
     {
         $like = $query . '%';
-        try {
-            return Db::all(
-                'SELECT * FROM words
-                  WHERE is_exclusive = 0
-                    AND (headword LIKE ? OR MATCH(headword, definition_en) AGAINST (? IN NATURAL LANGUAGE MODE))
-                  ORDER BY frequency_rank IS NULL, frequency_rank ASC
-                  LIMIT ' . (int) $limit,
-                [$like, $query]
-            );
-        } catch (\PDOException) {
-            // FULLTEXT index unavailable (see migrate.php) — LIKE-only fallback.
-            return Db::all(
-                'SELECT * FROM words WHERE is_exclusive = 0 AND headword LIKE ?
-                  ORDER BY frequency_rank IS NULL, frequency_rank ASC LIMIT ' . (int) $limit,
-                [$like]
-            );
-        }
+        return Db::all(
+            'SELECT * FROM words WHERE is_exclusive = 0 AND headword LIKE ?
+              ORDER BY frequency_rank IS NULL, frequency_rank ASC LIMIT ' . (int) $limit,
+            [$like]
+        );
     }
 
     /** Paginated catalog browse for subscribers, optionally filtered by band. */
@@ -87,7 +75,7 @@ final class WordRepo
             'SELECT w.* FROM words w
              LEFT JOIN user_word_progress p ON p.word_id = w.id AND p.user_id = ?
              WHERE w.is_exclusive = 0 AND p.id IS NULL
-             ORDER BY ABS(CAST(w.ielts_band_level AS SIGNED) - ?), w.frequency_rank IS NULL, w.frequency_rank ASC
+             ORDER BY ABS(w.ielts_band_level - ?), w.frequency_rank IS NULL, w.frequency_rank ASC
              LIMIT ' . (int) $limit,
             [$userId, $band]
         );
@@ -119,7 +107,7 @@ final class WordRepo
         return Db::insert(
             'INSERT INTO words (slug, headword, ipa, part_of_speech, definition_en, definition_bn,
                 example_sentence, synonyms, ielts_band_level, task_tag, is_exclusive, frequency_rank, created_at)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())',
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, now())',
             [
                 $data['slug'], $data['headword'], $data['ipa'] ?? null, $data['part_of_speech'] ?? null,
                 $data['definition_en'], $data['definition_bn'] ?? null, $data['example_sentence'] ?? null,

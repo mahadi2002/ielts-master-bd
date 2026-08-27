@@ -25,7 +25,7 @@ $links = [
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title><?= e(($title ?? 'Admin') . ' — Admin — ' . ($appName ?? 'IELTS Master BD')) ?></title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="<?= e(asset('css/app.css')) ?>">
+<link rel="stylesheet" href="<?= e(asset('dist/app.css')) ?>">
 </head>
 <body>
 <div class="admin-shell">
@@ -43,7 +43,7 @@ $links = [
     </nav>
     <?php if (!empty($admin)): ?>
       <div class="admin-sidebar__user">
-        <div class="lang-en">****<?= e($admin['msisdn_last4']) ?></div>
+        <div class="lang-en fs-sm"><?= e($admin['email']) ?></div>
         <form method="post" action="/logout" data-guard>
           <?= csrf_field() ?>
           <button type="submit" class="btn btn--ghost btn--sm">Logout</button>
@@ -57,6 +57,6 @@ $links = [
     <?= $content ?>
   </main>
 </div>
-<script src="<?= e(asset('js/app.js')) ?>" defer></script>
+<script src="<?= e(asset('dist/app.js')) ?>" defer></script>
 </body>
 </html>

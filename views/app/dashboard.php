@@ -22,9 +22,10 @@ $statusLabels = config('content.word_status', []);
 
 <div class="d-actions d-actions--start mt-16">
   <?php if ($dueCount > 0): ?>
-    <a href="/app/review" class="btn btn--accent">🔁 Review করুন — <?= (int) $dueCount ?> শব্দ অপেক্ষমাণ</a>
+    <a href="/app/session" class="btn btn--accent">🔁 Review করুন — <?= (int) $dueCount ?> শব্দ অপেক্ষমাণ</a>
+  <?php else: ?>
+    <a href="/app/session" class="btn btn--accent">📖 Session শুরু করুন</a>
   <?php endif; ?>
-  <a href="/app/learn" class="btn <?= $dueCount > 0 ? 'btn--ghost' : 'btn--accent' ?>">📖 নতুন শব্দ শিখুন</a>
 </div>
 
 <?php if (!empty($badges)): ?>
@@ -38,7 +39,7 @@ $statusLabels = config('content.word_status', []);
 <div class="grid grid--4 mt-24">
   <div class="card stat-tile"><div class="stat-tile__value">🔥 <span data-count-to="<?= (int) $streak['current_streak'] ?>">0</span></div><div class="stat-tile__label">Current Streak</div></div>
   <div class="card stat-tile"><div class="stat-tile__value"><span data-count-to="<?= (int) $streak['longest_streak'] ?>">0</span></div><div class="stat-tile__label">Longest Streak</div></div>
-  <div class="card stat-tile"><div class="stat-tile__value"><span data-count-to="<?= (int) $collectionCount ?>">0</span></div><div class="stat-tile__label">Exclusive Words</div></div>
+  <div class="card stat-tile"><div class="stat-tile__value"><span data-count-to="<?= (int) $collectionCount ?>">0</span></div><div class="stat-tile__label">Bonus Words</div></div>
   <div class="card stat-tile"><div class="stat-tile__value"><span data-count-to="<?= e((string) $accuracy) ?>" data-count-decimals="1">0</span>%</div><div class="stat-tile__label">Quiz Accuracy</div></div>
 </div>
 
@@ -116,16 +117,16 @@ $statusLabels = config('content.word_status', []);
   </div>
 
   <div class="card">
-    <h3>সাম্প্রতিক Exclusive Word</h3>
+    <h3>সাম্প্রতিক Bonus Word</h3>
     <?php if ($recentUnlock): ?>
       <a href="/app/collection" class="card card--hover">
-        <span class="band-tag band-tag--exclusive">Band <?= (int) $recentUnlock['ielts_band_level'] ?> · Exclusive</span>
+        <span class="band-tag band-tag--exclusive">Band <?= (int) $recentUnlock['ielts_band_level'] ?> · Bonus</span>
         <div class="headword-md lang-en mt-8"><?= e($recentUnlock['headword']) ?></div>
         <p class="text-muted mt-6"><?= e($recentUnlock['definition_bn']) ?></p>
       </a>
     <?php else: ?>
-      <p class="text-muted">আজকের লক্ষ্য পূর্ণ করলে প্রথম Exclusive Word Unlock হবে।</p>
-      <a href="/app/learn" class="btn btn--accent btn--sm mt-12">শেখা শুরু করুন</a>
+      <p class="text-muted">আজকের লক্ষ্য পূর্ণ করলে প্রথম Bonus Word Unlock হবে।</p>
+      <a href="/app/session" class="btn btn--accent btn--sm mt-12">শেখা শুরু করুন</a>
     <?php endif; ?>
   </div>
 </div>

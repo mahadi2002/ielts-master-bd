@@ -9,18 +9,18 @@ final class DailyProgressRepo
 {
     public function today(int $userId, int $goalTarget): array
     {
-        $row = Db::first('SELECT * FROM daily_progress WHERE user_id = ? AND progress_date = CURDATE()', [$userId]);
+        $row = Db::first('SELECT * FROM daily_progress WHERE user_id = ? AND progress_date = CURRENT_DATE', [$userId]);
         if ($row !== null) {
             return $row;
         }
 
         Db::insert(
             'INSERT INTO daily_progress (user_id, progress_date, goal_target, goal_achieved, goal_completed)
-             VALUES (?, CURDATE(), ?, 0, 0)',
+             VALUES (?, CURRENT_DATE, ?, 0, 0)',
             [$userId, $goalTarget]
         );
 
-        return (array) Db::first('SELECT * FROM daily_progress WHERE user_id = ? AND progress_date = CURDATE()', [$userId]);
+        return (array) Db::first('SELECT * FROM daily_progress WHERE user_id = ? AND progress_date = CURRENT_DATE', [$userId]);
     }
 
     public function increment(int $id): array
@@ -38,7 +38,7 @@ final class DailyProgressRepo
     {
         return (int) Db::value(
             'SELECT COUNT(*) FROM daily_progress
-              WHERE user_id = ? AND goal_completed = 1 AND progress_date >= (CURDATE() - INTERVAL ? DAY)',
+              WHERE user_id = ? AND goal_completed = 1 AND progress_date >= (CURRENT_DATE - INTERVAL ? DAY)',
             [$userId, $days]
         );
     }
@@ -49,7 +49,7 @@ final class DailyProgressRepo
         $rows = Db::all(
             'SELECT progress_date FROM daily_progress
               WHERE user_id = ? AND goal_completed = 1
-                AND YEAR(progress_date) = ? AND MONTH(progress_date) = ?',
+                AND EXTRACT(YEAR FROM progress_date) = ? AND EXTRACT(MONTH FROM progress_date) = ?',
             [$userId, $year, $month]
         );
         return array_map(static fn($r) => (string) $r['progress_date'], $rows);

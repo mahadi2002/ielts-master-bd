@@ -51,6 +51,9 @@
 - Answer open questions.
 - User search by last 4 digits (never the full number), status changes.
 - Subscription/charge dashboard, exclusive-pool health, audit log viewer.
+- Sign-in is the same phone-OTP `/subscribe` flow as everyone, plus a TOTP
+  second factor specifically for `role = 'admin'` accounts — see
+  SECURITY.md's Admin 2FA section.
 
 ## Known open items
 
@@ -59,10 +62,11 @@
   doesn't exist yet. `MockGateway` covers local development and demoing the
   full product; production is blocked on the vendor actually providing the
   contract.
-- **Seed word list** — the ~40 words in `database/seeds/content.php` are a
-  small, author-written starter set for development. They need to be
-  replaced with a properly licensed/curated list before launch — not
-  hallucinated definitions on a product people pay for.
+- **Seed word list** — the 213 words in `database/seeds/content.php`
+  (166 free-tier + 47 exclusive-reward) are an author-written set built for
+  development. They need to be replaced with a properly licensed/curated
+  list before launch — not hallucinated definitions on a product people
+  pay for.
 - **BTRC operator prefix map** — `config/operators.php` reflects the
   post-Robi-Airtel-merger allocation as understood at build time; worth a
   final check against BTRC's current published list before launch.

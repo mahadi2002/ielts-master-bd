@@ -3,13 +3,12 @@
   <div class="wrap prose max-w-640 mi-auto">
     <h1>Terms &amp; Conditions</h1>
 
-    <h3>Subscription &amp; Billing</h3>
-    <p>IELTS Master BD একটি Daily Subscription Service — মাত্র ৳<?= e($dailyAmount ?? '2.78') ?>/day (<?= e($taxNote ?? 'Incl. VAT, SD & SC') ?>), সরাসরি
-      আপনার Robi/Airtel Balance থেকে কাটা হয়। এই মূল্যে সরকার নির্ধারিত VAT, Supplementary Duty (SD) ও Surcharge (SC) অন্তর্ভুক্ত — এর বাইরে অতিরিক্ত কোনো চার্জ কাটা হয় না। বর্তমানে শুধু Robi ও Airtel Number সাপোর্টেড।</p>
+    <h3>Free ব্যবহার</h3>
+    <p>IELTS Master BD একটি সম্পূর্ণ Free App — ব্যবহারের জন্য কোনো Subscription বা Payment লাগে না।
+      শুধু Login বা Registration করলেই সম্পূর্ণ Content Access করা যায়।</p>
 
-    <h3>Unsubscribe</h3>
-    <p>যেকোনো সময় Account পাতা থেকে Unsubscribe করতে পারবেন, অথবা <?= e($shortcode ?? '16216') ?> নম্বরে
-      <strong>STOP</strong> লিখে SMS করে বন্ধ করতে পারবেন। Unsubscribe করার পর আর কোনো Charge কাটা হবে না।</p>
+    <h3>Account</h3>
+    <p>Account পাতা থেকে যেকোনো সময় Account সম্পূর্ণ Delete করতে পারবেন।</p>
 
     <h3>Content ব্যবহার</h3>
     <p>এই App-এর Vocabulary, Guide, ও Quiz Content শুধুমাত্র ব্যক্তিগত শেখার উদ্দেশ্যে। পুনঃবিতরণ বা

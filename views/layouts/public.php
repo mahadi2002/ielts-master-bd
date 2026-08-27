@@ -33,9 +33,9 @@ use App\Core\View;
 
 <?= View::partial('partials/footer', get_defined_vars()) ?>
 
-<script src="<?= e(asset('js/app.js')) ?>" defer></script>
+<script src="<?= e(asset('dist/app.js')) ?>" defer></script>
 <?php foreach (($scripts ?? []) as $script): ?>
-  <script src="<?= e(asset('js/' . $script)) ?>" defer></script>
+  <script src="<?= e(asset('dist/' . $script)) ?>" defer></script>
 <?php endforeach; ?>
 </body>
 </html>

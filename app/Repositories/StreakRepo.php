@@ -16,7 +16,7 @@ final class StreakRepo
 
         Db::exec(
             'INSERT INTO streaks (user_id, current_streak, longest_streak, freezes_available, freezes_reset_at, last_completed_date)
-             VALUES (?, 0, 0, 1, CURDATE(), NULL)',
+             VALUES (?, 0, 0, 1, CURRENT_DATE, NULL)',
             [$userId]
         );
 

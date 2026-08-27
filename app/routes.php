@@ -4,7 +4,7 @@ declare(strict_types=1);
 /**
  * The route table. Format: [method, path, 'Controller@action', [middleware]].
  *
- * Middleware keys: csrf | guest | auth | sub | admin | rl:<bucket>
+ * Middleware keys: csrf | guest | auth | admin | rl:<bucket>
  * SecurityHeaders is applied globally in public/index.php, not per route.
  *
  * Order matters: literal paths must precede {slug} patterns that would also
@@ -26,53 +26,64 @@ return [
     ['GET',  '/guides',              'GuideController@index',         []],
     ['GET',  '/guides/{slug}',       'GuideController@show',          []],
 
-    // ── Auth (mobile OTP) ────────────────────────────────────────────────
-    ['GET',  '/subscribe',           'AuthController@phoneForm',      ['guest']],
-    ['POST', '/subscribe/otp',       'AuthController@requestOtp',     ['guest', 'csrf', 'rl:otp_request']],
-    ['GET',  '/subscribe/verify',    'AuthController@otpForm',        ['guest']],
-    ['POST', '/subscribe/verify',    'AuthController@verifyOtp',      ['guest', 'csrf', 'rl:otp_verify']],
-    ['POST', '/subscribe/resend',    'AuthController@resendOtp',      ['guest', 'csrf', 'rl:otp_request']],
-    ['GET',  '/login',               'AuthController@login',          ['guest']],
-    ['POST', '/logout',              'AuthController@logout',         ['auth', 'csrf']],
+    // ── Auth (email + password) ────────────────────────────────────────
+    ['GET',  '/register',            'AuthController@registerForm',       ['guest']],
+    ['POST', '/register',            'AuthController@register',           ['guest', 'csrf', 'rl:register']],
+    ['GET',  '/login',               'AuthController@loginForm',          ['guest']],
+    ['POST', '/login',               'AuthController@login',              ['guest', 'csrf', 'rl:login']],
+    ['POST', '/logout',              'AuthController@logout',             ['auth', 'csrf']],
+    ['GET',  '/forgot-password',     'AuthController@forgotPasswordForm', ['guest']],
+    ['POST', '/forgot-password',     'AuthController@forgotPassword',     ['guest', 'csrf', 'rl:password_reset']],
+    ['GET',  '/reset-password/{slug}', 'AuthController@resetPasswordForm', ['guest']],
+    ['POST', '/reset-password/{slug}', 'AuthController@resetPassword',     ['guest', 'csrf', 'rl:password_reset']],
 
-    // ── Gated app ───────────────────────────────────────────────────────
-    ['GET',  '/app',                       'DashboardController@index',   ['auth', 'sub']],
+    // ── Admin second factor (TOTP) — reached only mid-login, after the
+    //    password check but before a session is granted, for role='admin'
+    //    accounts specifically. 'guest' applies here the same way it does
+    //    above: these are only reachable while Session::userId() is still
+    //    null. ─────────────────────────────────────────────────────────
+    ['GET',  '/admin/totp/enroll',   'AuthController@totpEnrollForm',    ['guest']],
+    ['POST', '/admin/totp/enroll',   'AuthController@totpEnrollConfirm', ['guest', 'csrf', 'rl:admin_totp']],
+    ['GET',  '/admin/totp/verify',   'AuthController@totpVerifyForm',    ['guest']],
+    ['POST', '/admin/totp/verify',   'AuthController@totpVerify',        ['guest', 'csrf', 'rl:admin_totp']],
 
-    ['GET',  '/app/learn',                 'WordController@learn',        ['auth', 'sub']],
-    ['POST', '/app/learn/mark',            'WordController@markLearned',  ['auth', 'sub', 'csrf']],
-    ['GET',  '/app/words',                 'WordController@index',        ['auth', 'sub']],
-    ['GET',  '/app/words/{slug}',          'WordController@show',         ['auth', 'sub']],
+    // ── Gated app (login required, nothing more — no subscription) ───────
+    ['GET',  '/app',                       'DashboardController@index',   ['auth']],
 
-    ['GET',  '/app/review',                'ReviewController@queue',      ['auth', 'sub']],
-    ['POST', '/app/review/answer',         'ReviewController@answer',     ['auth', 'sub', 'csrf']],
+    // Blended learn+review session — one interleaved card stack replacing
+    // the old separate /app/learn and /app/review pages. Those two paths
+    // now just redirect here; the POST endpoints they used are unchanged
+    // and still power the session's card actions.
+    ['GET',  '/app/session',               'SessionController@start',     ['auth']],
+    ['GET',  '/app/session/summary',       'SessionController@summary',   ['auth']],
+    ['GET',  '/app/learn',                 'SessionController@legacy',    ['auth']],
+    ['GET',  '/app/review',                'SessionController@legacy',    ['auth']],
+    ['POST', '/app/learn/mark',            'WordController@markLearned',  ['auth', 'csrf']],
+    ['POST', '/app/review/answer',         'ReviewController@answer',     ['auth', 'csrf']],
+    ['GET',  '/app/words',                 'WordController@index',        ['auth']],
+    ['GET',  '/app/words/{slug}',          'WordController@show',         ['auth']],
 
-    ['GET',  '/app/quiz',                  'QuizController@index',        ['auth', 'sub']],
-    ['POST', '/app/quiz/submit',           'QuizController@submit',       ['auth', 'sub', 'csrf']],
+    ['GET',  '/app/quiz',                  'QuizController@index',        ['auth']],
+    ['POST', '/app/quiz/submit',           'QuizController@submit',       ['auth', 'csrf']],
 
-    ['GET',  '/app/collection',            'CollectionController@index',  ['auth', 'sub']],
+    ['GET',  '/app/collection',            'CollectionController@index',  ['auth']],
 
-    ['GET',  '/app/guides',                'GuideController@appIndex',    ['auth', 'sub']],
-    ['GET',  '/app/guides/{slug}',         'GuideController@appShow',     ['auth', 'sub']],
+    ['GET',  '/app/guides',                'GuideController@appIndex',    ['auth']],
+    ['GET',  '/app/guides/{slug}',         'GuideController@appShow',     ['auth']],
 
-    ['GET',  '/app/calendar',              'CalendarController@index',    ['auth', 'sub']],
+    ['GET',  '/app/calendar',              'CalendarController@index',    ['auth']],
 
-    ['GET',  '/app/qa',                    'QaController@index',          ['auth', 'sub']],
-    ['GET',  '/app/qa/ask',                'QaController@askForm',        ['auth', 'sub']],
-    ['POST', '/app/qa',                    'QaController@store',          ['auth', 'sub', 'csrf', 'rl:qa_post']],
-    ['GET',  '/app/qa/{id}',               'QaController@show',           ['auth', 'sub']],
+    ['GET',  '/app/qa',                    'QaController@index',          ['auth']],
+    ['GET',  '/app/qa/ask',                'QaController@askForm',        ['auth']],
+    ['POST', '/app/qa',                    'QaController@store',          ['auth', 'csrf', 'rl:qa_post']],
+    ['GET',  '/app/qa/{id}',               'QaController@show',           ['auth']],
 
-    // ── Account (auth only — reachable while expired, so billing can be fixed) ──
+    // ── Account ────────────────────────────────────────────────────────
     ['GET',  '/account',             'AccountController@index',           ['auth']],
-    ['GET',  '/account/unsubscribe', 'AccountController@unsubscribeForm', ['auth']],
-    ['POST', '/account/unsubscribe', 'AccountController@unsubscribe',     ['auth', 'csrf']],
     ['POST', '/account/delete',      'AccountController@destroy',         ['auth', 'csrf']],
-    ['GET',  '/expired',             'AccountController@expired',         ['auth']],
-
-    // ── Webhooks (no CSRF — signature + IP allowlist instead) ───────────
-    ['POST', '/webhooks/sdp',        'WebhookController@sdp',             []],
 
     // ── Admin (no separate login — a users.role='admin' account signs in
-    //    through the same /subscribe OTP flow as everyone else) ───────────
+    //    through the same email+password flow as everyone else, plus TOTP) ──
     ['GET',  '/admin',               'Admin/AdminDashboardController@index', ['admin']],
     ['GET',  '/admin/logs',          'Admin/AdminDashboardController@logs',  ['admin']],
 

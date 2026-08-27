@@ -10,7 +10,7 @@ $statusLabels = config('content.word_status', []);
 
 <div class="card mt-16 max-w-640">
   <span class="band-tag<?= $word['is_exclusive'] ? ' band-tag--exclusive' : '' ?>">
-    Band <?= (int) $word['ielts_band_level'] ?><?= $word['is_exclusive'] ? ' · ⭐ Exclusive' : '' ?>
+    Band <?= (int) $word['ielts_band_level'] ?><?= $word['is_exclusive'] ? ' · ⭐ Bonus' : '' ?>
   </span>
   <div class="word-detail__headword lang-en"><?= e($word['headword']) ?></div>
   <?php if ($word['ipa']): ?><p class="text-muted lang-en"><?= e($word['ipa']) ?> <?= $word['part_of_speech'] ? '· ' . e($word['part_of_speech']) : '' ?></p><?php endif; ?>

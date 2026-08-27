@@ -1,0 +1,5 @@
+-- BDApps' caas/direct/debit body requires an integer paisa amount (e.g. ৳2.78
+-- = 278), not a taka decimal. Folded directly into 001_identity.sql's base
+-- CREATE TABLE (subscriptions.daily_amount / charge_transactions.amount are
+-- already INTEGER paisa there) — kept as a placeholder so the migration
+-- numbering/history stays intact.

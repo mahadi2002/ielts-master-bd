@@ -1,0 +1,14 @@
+-- TOTP replay protection: users.totp_last_counter (the time-step counter of
+-- the last accepted admin TOTP code) folded directly into 001_identity.sql's
+-- base CREATE TABLE, the same folding convention used by
+-- 007_admin_totp.sql / 008_email_password_auth.sql / 009_remove_subscription_billing.sql
+-- — nothing has been deployed yet, so there's no live schema to ALTER
+-- against. Kept as a placeholder purely so the migration numbering/history
+-- stays intact.
+--
+-- What actually changed in 001_identity.sql:
+--   users.totp_last_counter (BIGINT, nullable)  → added
+--
+-- Without this, App\Support\Totp::verify()'s ±1 step (90s) window let an
+-- intercepted code be replayed any number of times before it expired —
+-- see App\Controllers\AuthController::totpVerify() / totpVerifyAndConsume().

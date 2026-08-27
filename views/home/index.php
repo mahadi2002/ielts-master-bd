@@ -8,13 +8,13 @@ $this->layout('layouts/public');
 <section class="hero">
   <div class="wrap hero__inner">
     <div>
-      <span class="badge">🇧🇩 বাংলাদেশের প্রথম Daily-Goal IELTS Vocabulary App</span>
+      <span class="badge">🇧🇩 বাংলাদেশের Daily-Goal IELTS Vocabulary App</span>
       <h1>প্রতিদিন মাত্র কয়েক মিনিটে IELTS Vocabulary আয়ত্ত করুন</h1>
       <p>
         এলোমেলো শব্দ মুখস্থ করে ভুলে যাওয়ার দিন শেষ। শব্দ সোপান আপনাকে প্রতিদিন একটি নির্দিষ্ট
         লক্ষ্য দেয়, Spaced Repetition দিয়ে শব্দ মনে রাখতে সাহায্য করে, আর প্রতিটি লক্ষ্য পূরণে
-        আনলক করে একটি Exclusive Band-স্কোরিং শব্দ। Band 6, 7, 8, 9 — আপনার Target Band অনুযায়ী
-        সাজানো শব্দভাণ্ডার নিয়ে আজই শুরু করুন।
+        আনলক করে একটি Bonus Band-স্কোরিং শব্দ। Band 6, 7, 8, 9 — আপনার Target Band অনুযায়ী
+        সাজানো শব্দভাণ্ডার নিয়ে আজই শুরু করুন, সম্পূর্ণ Free।
       </p>
       <div class="hero__badges">
         <span class="badge">🔥 Daily Streak</span>
@@ -23,7 +23,7 @@ $this->layout('layouts/public');
         <span class="badge">📝 Quiz &amp; Guide Library</span>
       </div>
       <div class="mt-28">
-        <a href="/subscribe" class="btn btn--accent btn--lg">🚀 Subscribe Now</a>
+        <a href="/register" class="btn btn--accent btn--lg">🚀 Get Started — Free</a>
       </div>
     </div>
 
@@ -55,7 +55,7 @@ $this->layout('layouts/public');
     </div>
     <div class="feature-item">
       <div class="feature-item__icon">🏆</div>
-      <div><h3>Exclusive Word Reward</h3><p>প্রতিদিন লক্ষ্য পূরণে আনলক হয় একটি বিশেষ Band-স্কোরিং শব্দ।</p></div>
+      <div><h3>Bonus Word Reward</h3><p>প্রতিদিন লক্ষ্য পূরণে আনলক হয় একটি বিশেষ Band-স্কোরিং শব্দ।</p></div>
     </div>
     <div class="feature-item">
       <div class="feature-item__icon">📚</div>
@@ -86,7 +86,7 @@ $this->layout('layouts/public');
           <button type="button" class="quiz-option" data-answer="<?= e($opt) ?>"><?= e($opt) ?></button>
         <?php endforeach; ?>
       </div>
-      <p class="field-hint mt-12 js-sample-quiz-hint">অপশনে ক্লিক করে দেখুন — পুরো Quiz Access পেতে Subscribe করুন।</p>
+      <p class="field-hint mt-12 js-sample-quiz-hint">অপশনে ক্লিক করে দেখুন — পুরো Quiz Access পেতে একটি Free Account তৈরি করুন।</p>
     </div>
     <?php endif; ?>
   </div>
@@ -95,14 +95,8 @@ $this->layout('layouts/public');
 
 <section class="section text-center" data-reveal>
   <div class="wrap cta-block">
-    <h2>🚀 এখনই Start করুন — মাত্র ৳<?= e($dailyAmount ?? '2.78') ?>/day (<?= e($taxNote ?? 'Incl. VAT, SD & SC') ?>)</h2>
-    <p class="meta">Robi &amp; Airtel Users Only &nbsp;|&nbsp; যেকোনো সময় Unsubscribe করুন</p>
-    <div class="mt-20"><a href="/subscribe" class="btn btn--primary btn--lg">Subscribe Now</a></div>
-  </div>
-</section>
-
-<section class="section">
-  <div class="wrap">
-    <?= \App\Core\View::partial('partials/otp-box', ['next' => '', 'isLogin' => false]) ?>
+    <h2>🚀 এখনই শুরু করুন — সম্পূর্ণ Free</h2>
+    <p class="meta">কোনো Card লাগবে না, কোনো Payment লাগবে না — শুধু একটি Account</p>
+    <div class="mt-20"><a href="/register" class="btn btn--primary btn--lg">Get Started</a></div>
   </div>
 </section>

@@ -15,13 +15,6 @@ final class ReviewController extends Controller
     {
     }
 
-    public function queue(Request $request): Response
-    {
-        $words = $this->repo->dueForReview((int) $this->currentUserId());
-
-        return $this->view('app/review', ['title' => 'Review Queue', 'words' => $words]);
-    }
-
     public function answer(Request $request): Response
     {
         $userId     = (int) $this->currentUserId();

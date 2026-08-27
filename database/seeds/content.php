@@ -241,10 +241,104 @@ $words = [
     ['recalcitrant', '/rɪˈkælsɪtrənt/', 'adjective', 'having an obstinately uncooperative attitude', 'অবাধ্য, একগুঁয়ে', 'The committee struggled to reach an agreement with the recalcitrant delegate.', ['defiant', 'uncooperative', 'obstinate'], 9, 'general', false, 291],
 ];
 
+/**
+ * Pick 3 wrong-but-plausible MCQ distractor strings for $words[$i] — a
+ * synonym drawn from each of 3 other words that (a) share the target's IELTS
+ * band, widening to adjacent bands if the same-band pool is too thin, and
+ * (b) don't themselves share a synonym with the target, so a distractor is
+ * never a second correct answer in disguise. Replaces the old scheme where
+ * every one of the 213 words used the exact same 3 filler strings
+ * ("irrelevant", "temporary", "trivial") and only the correct answer varied
+ * — a test-taker could pattern-match the quiz without knowing the word.
+ *
+ * @param  array<int, array{0:string,1:string,2:string,3:string,4:string,5:string,6:string[],7:int,8:?string,9:bool,10:int}> $words
+ * @param  array<int, int[]> $bandIndex band => word indices in $words
+ */
+function pickMcqDistractors(int $i, array $words, array $bandIndex, string $correctAnswer): array
+{
+    $band       = $words[$i][7];
+    $targetSyns = array_map('mb_strtolower', $words[$i][6]);
+    $used       = [mb_strtolower($correctAnswer)];
+
+    $bands = [$band];
+    $reach = 1;
+    $pool  = [];
+    while (true) {
+        $pool = [];
+        foreach ($bands as $b) {
+            foreach ($bandIndex[$b] ?? [] as $idx) {
+                if ($idx === $i) {
+                    continue;
+                }
+                $candSyns = array_map('mb_strtolower', $words[$idx][6]);
+                if (array_intersect($targetSyns, $candSyns)) {
+                    continue; // shares a meaning with the target — not a valid distractor
+                }
+                $pool[$idx] = $words[$idx][6];
+            }
+        }
+        // Keep some slack beyond 3 so the de-dup step below has room to pick
+        // a synonym string that isn't already used by another distractor.
+        if (count($pool) >= 6 || $reach > 9) {
+            break;
+        }
+        if (isset($bandIndex[$band - $reach])) {
+            $bands[] = $band - $reach;
+        }
+        if (isset($bandIndex[$band + $reach])) {
+            $bands[] = $band + $reach;
+        }
+        $reach++;
+    }
+
+    // Last-resort fallback: ignore the band restriction entirely (never
+    // actually hit with a 213-word, 4-band dataset, but keeps this correct
+    // if the catalog shrinks or bands become lopsided later).
+    if (count($pool) < 3) {
+        foreach ($words as $idx => $w) {
+            if ($idx === $i || isset($pool[$idx])) {
+                continue;
+            }
+            $candSyns = array_map('mb_strtolower', $w[6]);
+            if (array_intersect($targetSyns, $candSyns)) {
+                continue;
+            }
+            $pool[$idx] = $w[6];
+        }
+    }
+
+    $poolIdx = array_keys($pool);
+    shuffle($poolIdx);
+
+    $distractors = [];
+    foreach ($poolIdx as $idx) {
+        if (count($distractors) >= 3) {
+            break;
+        }
+        $candSyns = $pool[$idx];
+        shuffle($candSyns);
+        foreach ($candSyns as $syn) {
+            $lower = mb_strtolower($syn);
+            if (!in_array($lower, $used, true)) {
+                $distractors[] = $syn;
+                $used[] = $lower;
+                break;
+            }
+        }
+    }
+
+    return $distractors;
+}
+
+$bandIndex = [];
+foreach ($words as $idx => $w) {
+    $bandIndex[$w[7]][] = $idx;
+}
+
 $slugCounts = [];
 $wordIds = [];
 
-foreach ($words as [$headword, $ipa, $pos, $defEn, $defBn, $example, $synonyms, $band, $taskTag, $exclusive, $freq]) {
+foreach ($words as $i => [$headword, $ipa, $pos, $defEn, $defBn, $example, $synonyms, $band, $taskTag, $exclusive, $freq]) {
     $slug = slugify($headword);
     if (isset($slugCounts[$slug])) {
         $slugCounts[$slug]++;
@@ -256,7 +350,7 @@ foreach ($words as [$headword, $ipa, $pos, $defEn, $defBn, $example, $synonyms, 
     $id = Db::insert(
         'INSERT INTO words (slug, headword, ipa, part_of_speech, definition_en, definition_bn,
             example_sentence, synonyms, ielts_band_level, task_tag, is_exclusive, frequency_rank, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())',
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, now())',
         [
             $slug, $headword, $ipa, $pos, $defEn, $defBn, $example,
             json_encode($synonyms, JSON_UNESCAPED_UNICODE),
@@ -265,20 +359,28 @@ foreach ($words as [$headword, $ipa, $pos, $defEn, $defBn, $example, $synonyms, 
     );
     $wordIds[$headword] = $id;
 
-    // One MCQ (synonym match) + one fill-in-the-blank per word.
+    // One MCQ (synonym match) + one fill-in-the-blank per word. The MCQ's
+    // correct answer is the word's first synonym; the 3 distractors are
+    // real synonyms of other same-difficulty words, not static filler — see
+    // pickMcqDistractors() above. Correct answer's position is randomised
+    // so it isn't predictably first.
+    $correctAnswer = $synonyms[0];
+    $options = array_merge([$correctAnswer], pickMcqDistractors($i, $words, $bandIndex, $correctAnswer));
+    shuffle($options);
+
     Db::insert(
-        'INSERT INTO quizzes (word_id, quiz_type, question, options, correct_answer) VALUES (?, "mcq", ?, ?, ?)',
+        "INSERT INTO quizzes (word_id, quiz_type, question, options, correct_answer) VALUES (?, 'mcq', ?, ?, ?)",
         [
             $id,
             '"' . $headword . '" শব্দটির সবচেয়ে কাছাকাছি অর্থ কোনটি?',
-            json_encode([$synonyms[0], 'irrelevant', 'temporary', 'trivial'], JSON_UNESCAPED_UNICODE),
-            $synonyms[0],
+            json_encode($options, JSON_UNESCAPED_UNICODE),
+            $correctAnswer,
         ]
     );
 
     if (str_contains($example, $headword)) {
         Db::insert(
-            'INSERT INTO quizzes (word_id, quiz_type, question, correct_answer) VALUES (?, "fill_blank", ?, ?)',
+            "INSERT INTO quizzes (word_id, quiz_type, question, correct_answer) VALUES (?, 'fill_blank', ?, ?)",
             [$id, 'Fill in the blank: "' . str_replace($headword, '_____', $example) . '"', $headword]
         );
     }
@@ -330,13 +432,20 @@ $guides = [
         "A common mistake is reaching for the most impressive-sounding word available, on the theory that harder vocabulary always scores higher. It does not — the Lexical Resource band descriptor explicitly penalises *unnatural* or *inaccurate* word choice, even when the word itself is advanced.\n\n## What actually gets rewarded\n\n- Using a Band 7 word correctly beats using a Band 9 word incorrectly, every time.\n- If you are not sure a word fits the exact context, use a simpler word you are certain about instead.\n- Collocations matter as much as individual words: *make a decision*, not *do a decision*. Learning correct collocations is often more valuable than learning more standalone words.\n\nThe safest way to raise Lexical Resource is a small set of advanced words you have used correctly many times before the exam, not a new word you tried for the first time in the test itself.",
         '6-9',
     ],
+    [
+        'Writing Task 1: describing a trend without just listing numbers',
+        'writing_task1',
+        'শুধু সংখ্যা সাজিয়ে দিলে ভালো স্কোর আসে না — overall trend আগে বলুন, তারপর group করে data দিন।',
+        "Academic Task 1 (a line graph, bar chart, table, or process diagram) rewards *describing* the data, not transcribing it. A response that just lists every number in order, in the order they appear on the chart, caps out around Band 5-6 no matter how accurate the numbers are — Task Achievement wants an overview and grouped comparisons, not a running commentary.\n\n## The shape that scores\n\n- **Introduction (1 sentence):** paraphrase the chart's title — what it shows, over what period, in what units.\n- **Overview (1-2 sentences):** the 2-3 biggest patterns, with no specific numbers at all. This paragraph is graded separately and is worth doing even if the rest of the response runs short on time.\n- **Body paragraph 1:** group the categories that behave similarly (e.g. everything that rose) and support with a small number of well-chosen figures — not every figure available.\n- **Body paragraph 2:** the categories that behave differently (fell, stayed flat, fluctuated), same approach.\n\n## Language for trends, not just facts\n\nVary the verb, not just the number: *rose sharply, climbed steadily, dipped slightly, remained stable, fluctuated* — each implies a different shape of change, so picking the right one does real descriptive work instead of decorating a plain sentence. Round awkward figures (*just under a third*, *roughly double*) rather than copying every decimal point; precision to one decimal place rarely earns extra marks and often costs time better spent on the overview.\n\n## A common trap\n\nDon't explain *why* the data changed unless the task explicitly asks (process diagrams are the exception — there, explaining each step's cause and effect is the task). For a graph or chart, speculation about causes is off-topic and doesn't help Task Achievement at all.",
+        '6-9',
+    ],
 ];
 
 foreach ($guides as [$title, $category, $excerpt, $bodyMd, $bandRelevance]) {
     $slug = slugify($title);
     Db::insert(
         'INSERT INTO guides (slug, title, category, excerpt, body_md, band_relevance, is_published, published_at, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, 1, NOW(), NOW())',
+         VALUES (?, ?, ?, ?, ?, ?, 1, now(), now())',
         [$slug, $title, $category, $excerpt, $bodyMd, $bandRelevance]
     );
 }

@@ -1,86 +1,54 @@
--- 001_identity.sql — users, subscriptions, billing, OTP
+-- 001_identity.sql — users, auth (email + password), password resets
 --
--- No separate admin table: staff sign in the same OTP way as everyone else,
--- distinguished only by role. Access to the service — for anyone, including
--- staff — always goes through the same subscribe/OTP flow.
+-- No separate admin table: staff sign in the same email+password way as
+-- everyone else, distinguished only by role, plus a TOTP second factor for
+-- role='admin' accounts (see totp_secret_encrypted below).
 
 CREATE TABLE IF NOT EXISTS users (
-  id                 BIGINT UNSIGNED  NOT NULL AUTO_INCREMENT,
-  msisdn_hash        CHAR(64)         NOT NULL COMMENT 'hash_hmac sha256 blind index — lookup key',
-  msisdn_enc         VARBINARY(255)   NOT NULL COMMENT 'base64(iv|tag|ciphertext), AES-256-GCM',
-  msisdn_last4       CHAR(4)          NOT NULL COMMENT 'UI display only',
-  operator           ENUM('robi','airtel') NOT NULL,
+  id                 BIGINT           AUTO_INCREMENT PRIMARY KEY,
+  email              VARCHAR(191)     NOT NULL,
+  password_hash      VARCHAR(255)     NOT NULL,        -- password_hash() — never plaintext
   display_name       VARCHAR(80)      DEFAULT NULL,
-  target_band        DECIMAL(2,1)     DEFAULT NULL COMMENT 'e.g. 7.0',
-  daily_goal_type    ENUM('words','quiz_questions') NOT NULL DEFAULT 'words',
-  daily_goal_count   SMALLINT UNSIGNED NOT NULL DEFAULT 5,
-  role               ENUM('user','admin') NOT NULL DEFAULT 'user',
-  status             ENUM('pending','active','blocked') NOT NULL DEFAULT 'pending',
+  target_band        DECIMAL(2,1)     DEFAULT NULL,     -- e.g. 7.0
+  daily_goal_type    TEXT             NOT NULL DEFAULT 'words' CHECK (daily_goal_type IN ('words','quiz_questions')),
+  daily_goal_count   SMALLINT         NOT NULL DEFAULT 5 CHECK (daily_goal_count >= 0),
+  role               VARCHAR(10)      NOT NULL DEFAULT 'user' CHECK (role IN ('user','admin')),
+  status             VARCHAR(20)      NOT NULL DEFAULT 'active' CHECK (status IN ('active','blocked')),
   locale             CHAR(2)          NOT NULL DEFAULT 'bn',
+  -- TOTP second factor — only ever set for role='admin' accounts (enrollment
+  -- is offered the first time an admin-role account signs in after this
+  -- column existed). NULL means "not enrolled yet", not "no 2FA required".
+  totp_secret_encrypted TEXT          DEFAULT NULL,     -- base64(iv|tag|ciphertext), AES-256-GCM — see Crypto
+  totp_enrolled_at   TIMESTAMP        NULL DEFAULT NULL,
+  -- Time-step counter (floor(unix_time / 30)) of the last TOTP code this
+  -- account was accepted on, so an intercepted code can't be replayed again
+  -- within its own ±1 step validity window — see 010_totp_replay_protection.sql
+  -- and App\Support\Totp::matchedCounter(). NULL until the first successful
+  -- verification.
+  totp_last_counter BIGINT           DEFAULT NULL,
   created_at         TIMESTAMP        NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  last_login_at      DATETIME         DEFAULT NULL,
-  anonymized_at      DATETIME         DEFAULT NULL,
-  PRIMARY KEY (id),
-  UNIQUE KEY uq_users_msisdn (msisdn_hash),
-  KEY idx_users_status (status),
-  KEY idx_users_operator (operator),
-  KEY idx_users_role (role)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+  last_login_at      TIMESTAMP        NULL DEFAULT NULL,
+  anonymized_at      TIMESTAMP        NULL DEFAULT NULL,
+  CONSTRAINT uq_users_email UNIQUE (email)
+);
+CREATE INDEX idx_users_status ON users (status);
+CREATE INDEX idx_users_role ON users (role);
 
-CREATE TABLE IF NOT EXISTS subscriptions (
-  id                 BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-  user_id            BIGINT UNSIGNED NOT NULL,
-  sdp_sub_ref        VARCHAR(128)    DEFAULT NULL COMMENT 'subscriber reference from the SDP vendor',
-  status             ENUM('pending','active','grace','expired','unsubscribed') NOT NULL DEFAULT 'pending',
-  daily_amount       DECIMAL(6,2)    NOT NULL DEFAULT 2.78,
-  started_at         DATETIME        DEFAULT NULL,
-  current_period_end DATETIME        DEFAULT NULL COMMENT 'access allowed while NOW() < this',
-  grace_until        DATETIME        DEFAULT NULL,
-  cancelled_at       DATETIME        DEFAULT NULL,
-  cancel_source      ENUM('user','sms_stop','operator','admin','system') DEFAULT NULL,
-  cancel_reason      VARCHAR(160)    DEFAULT NULL,
-  created_at         TIMESTAMP       NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  updated_at         TIMESTAMP       NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  PRIMARY KEY (id),
-  UNIQUE KEY uq_sub_ref (sdp_sub_ref),
-  KEY idx_sub_user (user_id),
-  KEY idx_sub_cycle (status, current_period_end),
-  CONSTRAINT fk_sub_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE IF NOT EXISTS charge_transactions (
-  id              BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-  subscription_id BIGINT UNSIGNED NOT NULL,
-  idempotency_key VARCHAR(80)     NOT NULL COMMENT 'sha1(sub_id:YYYY-MM-DD)',
-  external_txn_id VARCHAR(128)    DEFAULT NULL,
-  amount          DECIMAL(6,2)    NOT NULL,
-  status          ENUM('pending','success','failed','reversed') NOT NULL DEFAULT 'pending',
-  status_code     VARCHAR(48)     DEFAULT NULL,
-  failure_reason  VARCHAR(160)    DEFAULT NULL,
-  raw_response    JSON            DEFAULT NULL,
-  attempted_at    DATETIME        NOT NULL,
-  settled_at      DATETIME        DEFAULT NULL,
-  PRIMARY KEY (id),
-  UNIQUE KEY uq_charge_idem (idempotency_key),
-  KEY idx_charge_sub (subscription_id, attempted_at),
-  KEY idx_charge_status (status, attempted_at),
-  CONSTRAINT fk_charge_sub FOREIGN KEY (subscription_id) REFERENCES subscriptions(id) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE IF NOT EXISTS otp_requests (
-  id           BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-  msisdn_hash  CHAR(64)        NOT NULL,
-  otp_hash     VARCHAR(255)    NOT NULL COMMENT 'password_hash() — never plaintext',
-  reference_id VARCHAR(128)    DEFAULT NULL COMMENT 'gateway reference',
-  purpose      ENUM('subscribe','login') NOT NULL DEFAULT 'subscribe',
-  attempts     TINYINT UNSIGNED NOT NULL DEFAULT 0,
-  max_attempts TINYINT UNSIGNED NOT NULL DEFAULT 3,
-  ip_hash      CHAR(64)        NOT NULL,
-  ua_hash      CHAR(64)        DEFAULT NULL,
-  consumed_at  DATETIME        DEFAULT NULL,
-  expires_at   DATETIME        NOT NULL,
-  created_at   TIMESTAMP       NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  PRIMARY KEY (id),
-  KEY idx_otp_lookup (msisdn_hash, consumed_at, expires_at),
-  KEY idx_otp_expiry (expires_at)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+-- One-time tokens for the "forgot password" flow, selector/verifier split
+-- (the mailed link is selector+verifier concatenated): `selector` is an
+-- indexed, guessable-but-useless lookup key, `verifier_hash` is
+-- password_hash() of the verifier half — so a lookup never needs to hash-
+-- scan every live row, and a database dump alone can't forge a working link.
+CREATE TABLE IF NOT EXISTS password_resets (
+  id            BIGINT          AUTO_INCREMENT PRIMARY KEY,
+  user_id       BIGINT          NOT NULL,
+  selector      CHAR(20)        NOT NULL,
+  verifier_hash VARCHAR(255)    NOT NULL,
+  ip_hash       CHAR(64)        DEFAULT NULL,
+  used_at       TIMESTAMP       NULL DEFAULT NULL,
+  expires_at    DATETIME        NOT NULL,
+  created_at    TIMESTAMP       NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT uq_pwreset_selector UNIQUE (selector),
+  CONSTRAINT fk_pwreset_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+CREATE INDEX idx_pwreset_user ON password_resets (user_id, used_at, expires_at);

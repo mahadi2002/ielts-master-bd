@@ -14,7 +14,6 @@ use App\Core\Csrf;
 use App\Core\Markdown;
 use App\Core\Validator;
 use App\Services\SpacedRepetitionService;
-use App\Support\Operators;
 
 $failures = 0;
 
@@ -51,25 +50,12 @@ check('token check passes for the real token', Csrf::check($token));
 check('token check fails for a wrong token', !Csrf::check('wrong'));
 check('token check fails for null', !Csrf::check(null));
 
-fwrite(STDOUT, "\n== Operators ==\n");
-check('normalizes 8801XXXXXXXXX', Operators::normalize('8801712345678') === '01712345678');
-check('normalizes +8801XXXXXXXXX', Operators::normalize('+8801812345678') === '01812345678');
-check('rejects short numbers', Operators::normalize('012345') === null);
-check('018 detected as robi', Operators::detect('01812345678') === 'robi');
-check('016 detected as airtel', Operators::detect('01612345678') === 'airtel');
-check('017 detected as grameenphone', Operators::detect('01712345678') === 'grameenphone');
-check('robi is allowed', Operators::isAllowed('01812345678'));
-check('airtel is allowed', Operators::isAllowed('01612345678'));
-check('grameenphone is not allowed', !Operators::isAllowed('01712345678'));
-check('mask hides the middle', Operators::mask('01712345678') === '01712****78');
-
 fwrite(STDOUT, "\n== Validator ==\n");
-$v = Validator::make(['msisdn' => '01712345678'], ['msisdn' => 'required|msisdn']);
-check('valid msisdn passes', $v->passes());
+$v = Validator::make(['email' => 'demo@shobdobeej.test'], ['email' => 'required|email']);
+check('valid email passes', $v->passes());
 
-$v2 = Validator::make(['msisdn' => '123'], ['msisdn' => 'required|msisdn']);
-check('invalid msisdn fails', $v2->fails());
-check('invalid msisdn has a Bangla message', str_contains((string) $v2->firstError(), 'সংখ্যার'));
+$v2 = Validator::make(['email' => 'not-an-email'], ['email' => 'required|email']);
+check('invalid email fails', $v2->fails());
 
 fwrite(STDOUT, "\n== Markdown ==\n");
 $html = Markdown::toHtml("## শিরোনাম\n\nএকটি **গুরুত্বপূর্ণ** লাইন।\n\n- ক\n- খ");

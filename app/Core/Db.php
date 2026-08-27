@@ -5,7 +5,6 @@ namespace App\Core;
 
 use PDO;
 use PDOStatement;
-use Throwable;
 
 /**
  * PDO singleton. Prepared statements only — no string interpolation into SQL,
@@ -23,11 +22,10 @@ final class Db
 
         $c   = config('database');
         $dsn = sprintf(
-            'mysql:host=%s;port=%d;dbname=%s;charset=%s',
+            'mysql:host=%s;port=%d;dbname=%s;charset=utf8mb4',
             $c['host'],
             $c['port'],
-            $c['name'],
-            $c['charset']
+            $c['name']
         );
 
         self::$pdo = new PDO($dsn, $c['user'], $c['pass'], [
@@ -82,44 +80,5 @@ final class Db
     public static function exec(string $sql, array $params = []): int
     {
         return self::run($sql, $params)->rowCount();
-    }
-
-    /**
-     * Run a closure inside a transaction. Rolls back and rethrows on failure.
-     *
-     * @template T
-     * @param  callable():T $fn
-     * @return T
-     */
-    public static function transaction(callable $fn): mixed
-    {
-        $pdo = self::pdo();
-        $own = !$pdo->inTransaction();
-
-        if ($own) {
-            $pdo->beginTransaction();
-        }
-
-        try {
-            $result = $fn($pdo);
-            if ($own) {
-                $pdo->commit();
-            }
-            return $result;
-        } catch (Throwable $e) {
-            if ($own && $pdo->inTransaction()) {
-                $pdo->rollBack();
-            }
-            throw $e;
-        }
-    }
-
-    /**
-     * Build a positional IN(...) placeholder list. The caller merges $values
-     * into its parameter array in the same order.
-     */
-    public static function placeholders(array $values): string
-    {
-        return implode(',', array_fill(0, max(1, count($values)), '?'));
     }
 }

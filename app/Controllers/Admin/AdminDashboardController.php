@@ -9,7 +9,6 @@ use App\Core\Request;
 use App\Core\Response;
 use App\Repositories\AdminAlertRepo;
 use App\Repositories\QuestionRepo;
-use App\Repositories\SubscriptionRepo;
 use App\Repositories\UserRepo;
 use App\Repositories\WordRepo;
 
@@ -17,12 +16,10 @@ final class AdminDashboardController extends Controller
 {
     public function index(Request $request): Response
     {
-        $subRepo = new SubscriptionRepo();
-
         $pools = Db::all(
             "SELECT ielts_band_level AS band,
-                    SUM(CASE WHEN is_exclusive THEN 1 ELSE 0 END) AS total,
-                    SUM(CASE WHEN is_exclusive AND id NOT IN (SELECT word_id FROM user_collection) THEN 1 ELSE 0 END) AS unclaimed
+                    SUM(CASE WHEN is_exclusive = 1 THEN 1 ELSE 0 END) AS total,
+                    SUM(CASE WHEN is_exclusive = 1 AND id NOT IN (SELECT word_id FROM user_collection) THEN 1 ELSE 0 END) AS unclaimed
                FROM words WHERE is_exclusive = 1 GROUP BY ielts_band_level"
         );
 
@@ -32,9 +29,6 @@ final class AdminDashboardController extends Controller
             'userCount'      => (new UserRepo())->countActive(),
             'newUsers7d'     => (new UserRepo())->countNewSince(7),
             'openQuestions'  => (new QuestionRepo())->countOpen(),
-            'subStatuses'    => $subRepo->statusBreakdown(),
-            'chargesToday'   => $subRepo->chargeTotalsToday(),
-            'recentFailures' => $subRepo->recentFailures(10),
             'pools'          => $pools,
             'alerts'         => (new AdminAlertRepo())->unresolved(20),
         ]);

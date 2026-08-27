@@ -6,7 +6,7 @@
 <?php if (empty($quizzes)): ?>
   <div class="empty-state">
     <div class="empty-state__icon">📝</div>
-    <p>এখনো Quiz-এর জন্য যথেষ্ট শব্দ শেখা হয়নি। প্রথমে <a href="/app/learn" class="link-primary">Learn</a>-এ যান।</p>
+    <p>এখনো Quiz-এর জন্য যথেষ্ট শব্দ শেখা হয়নি। প্রথমে <a href="/app/session" class="link-primary">Session</a>-এ যান।</p>
   </div>
 <?php else: ?>
   <div class="card max-w-560 mt-24" id="js-quiz-stage" data-quizzes='<?= e(json_encode($quizzes, JSON_UNESCAPED_UNICODE)) ?>'>
