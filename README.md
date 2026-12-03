@@ -1,5 +1,8 @@
 # IELTS Master BD — শব্দ সোপান
 
+
+<img src="https://raw.githubusercontent.com/mahadi2002/mahadi2002/main/assets/diagrams/ielts-master-bd.svg" width="100%" alt="IELTS Master BD: set a daily goal → learn new words → spaced repetition review → track streak"/>
+
 Daily-goal IELTS vocabulary app for Bangladeshi learners: spaced-repetition
 review, band-tagged word lists, quizzes, a guide library, a study calendar,
 and an ask-a-question loop — a free account (email + password), no billing,
